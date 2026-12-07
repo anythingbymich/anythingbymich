@@ -1,0 +1,88 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --font-display: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    --font-sans: 'DM Sans', system-ui, -apple-system, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+    /* Refined Romantic Rose Light Palette */
+    --rose-bg: #faf8f7;
+    --rose-sidebar: #ffffff;
+    --rose-navbar: #ffffff;
+    --rose-surface: #ffffff;
+    --rose-primary: #b76e79;
+    --rose-secondary: #d9a5ad;
+    --rose-soft: #f8eef0;
+    --rose-text: #30282b;
+    --rose-text-muted: #82767a;
+    --rose-border: #eee7e8;
+    --rose-success: #648b70;
+    --rose-warning: #c49355;
+    --rose-danger: #c76d76;
+  }
+
+  .dark {
+    /* Refined Romantic Rose Dark Palette */
+    --rose-bg: #191719;
+    --rose-sidebar: #211e20;
+    --rose-navbar: #211e20;
+    --rose-surface: #292427;
+    --rose-primary: #d99aa7;
+    --rose-secondary: #b5a8ad;
+    --rose-soft: #33292d;
+    --rose-text: #f5eff1;
+    --rose-text-muted: #b5a8ad;
+    --rose-border: #393236;
+    --rose-success: #7ea88b;
+    --rose-warning: #d8ac72;
+    --rose-danger: #df8790;
+  }
+
+  html {
+    font-family: var(--font-sans);
+    background-color: var(--rose-bg);
+    color: var(--rose-text);
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior-y: contain;
+  }
+
+  body {
+    background-color: var(--rose-bg);
+    color: var(--rose-text);
+    transition: background-color 180ms ease, color 180ms ease;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+  }
+
+  .font-mono {
+    font-family: var(--font-mono);
+  }
+}
+
+/* iPhone Notch & Dynamic Island Safe-Area Utilities */
+.pt-safe {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.pl-safe {
+  padding-left: env(safe-area-inset-left, 0px);
+}
+
+.pr-safe {
+  padding-right: env(safe-area-inset-right, 0px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

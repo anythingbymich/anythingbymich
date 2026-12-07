@@ -1,0 +1,615 @@
+import React, { useMemo, useState } from 'react';
+import { Edit2, FileText, Lock, Plus, Search, Trash2, X } from 'lucide-react';
+import { useWorkspace } from '../context/WorkspaceContext.tsx';
+import {
+  addDaysISO,
+  formatDateDDMMYYYY,
+  formatIDR,
+  formatNumber,
+  generateRecordId,
+  roundDecimal,
+  roundIDR,
+  todayJakartaISO,
+} from '../lib/format.ts';
+import type { Invoice, Order, OrderLineItem, OrderStatus } from '../types/index.ts';
+
+interface Props {
+  onOpenInvoices: () => void;
+}
+
+export const OrdersView: React.FC<Props> = ({ onOpenInvoices }) => {
+  const { t, orders, products, customers, profile, upsertRecord, deleteRecord, showToast } =
+    useWorkspace();
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState<'all' | OrderStatus>('all');
+  const [editing, setEditing] = useState<Partial<Order> | null>(null);
+  const [isNew, setIsNew] = useState(false);
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return orders
+      .filter((o) => {
+        if (statusFilter !== 'all' && o.status !== statusFilter) return false;
+        if (!q) return true;
+        return (
+          o.orderNumber.toLowerCase().includes(q) ||
+          o.customerName.toLowerCase().includes(q)
+        );
+      })
+      .sort((a, b) => (b.orderDate || '').localeCompare(a.orderDate || ''));
+  }, [orders, search, statusFilter]);
+
+  const computeTotals = (items: OrderLineItem[], discount = 0, taxRate = 0) => {
+    const subtotal = roundIDR(items.reduce((s, i) => s + (i.lineTotal || 0), 0));
+    const totalCost = roundIDR(items.reduce((s, i) => s + (i.lineCost || 0), 0));
+    const afterDisc = Math.max(0, subtotal - roundIDR(discount));
+    const taxAmount = roundIDR((afterDisc * taxRate) / 100);
+    const totalAmount = roundIDR(afterDisc + taxAmount);
+    return { subtotal, totalCost, taxAmount, totalAmount };
+  };
+
+  const openNew = () => {
+    const today = todayJakartaISO();
+    const num = `ORD-${today.slice(0, 4)}-${String(orders.length + 1).padStart(3, '0')}`;
+    setIsNew(true);
+    setEditing({
+      orderNumber: num,
+      customerId: '',
+      customerName: '',
+      orderDate: today,
+      dueDate: addDaysISO(today, 3),
+      status: 'pending',
+      items: [],
+      subtotal: 0,
+      discount: 0,
+      taxAmount: 0,
+      totalAmount: 0,
+      totalCost: 0,
+      paidAmount: 0,
+      notes: '',
+    });
+  };
+
+  const openEdit = (ord: Order) => {
+    if (ord.status === 'cancelled') return;
+    setIsNew(false);
+    setEditing({ ...ord, items: ord.items.map((it) => ({ ...it })) });
+  };
+
+  const addItemLine = () => {
+    if (!editing) return;
+    const first = products[0];
+    const line: OrderLineItem = first
+      ? {
+          productId: first.id,
+          name: first.name,
+          quantity: 1,
+          unit: first.unit || 'pcs',
+          unitPrice: first.sellingPrice,
+          unitCost: first.unitCost,
+          lineTotal: first.sellingPrice,
+          lineCost: first.unitCost,
+        }
+      : {
+          name: 'Custom Item',
+          quantity: 1,
+          unit: 'pcs',
+          unitPrice: 0,
+          unitCost: 0,
+          lineTotal: 0,
+          lineCost: 0,
+        };
+    const nextItems = [...(editing.items || []), line];
+    const totals = computeTotals(nextItems, editing.discount || 0, profile?.taxRatePercent || 0);
+    setEditing({ ...editing, items: nextItems, ...totals });
+  };
+
+  const updateLine = (idx: number, patch: Partial<OrderLineItem>) => {
+    if (!editing) return;
+    const next = [...(editing.items || [])];
+    const cur = { ...next[idx], ...patch };
+    if (patch.productId) {
+      const p = products.find((x) => x.id === patch.productId);
+      if (p) {
+        cur.name = p.name;
+        cur.unit = p.unit || 'pcs';
+        cur.unitPrice = p.sellingPrice;
+        cur.unitCost = p.unitCost;
+      }
+    }
+    cur.lineTotal = roundIDR((cur.quantity || 0) * (cur.unitPrice || 0));
+    cur.lineCost = roundIDR((cur.quantity || 0) * (cur.unitCost || 0));
+    next[idx] = cur;
+    const totals = computeTotals(next, editing.discount || 0, profile?.taxRatePercent || 0);
+    setEditing({ ...editing, items: next, ...totals });
+  };
+
+  const removeLine = (idx: number) => {
+    if (!editing) return;
+    const next = [...(editing.items || [])];
+    next.splice(idx, 1);
+    const totals = computeTotals(next, editing.discount || 0, profile?.taxRatePercent || 0);
+    setEditing({ ...editing, items: next, ...totals });
+  };
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editing || !editing.customerName?.trim()) return;
+    const items = editing.items || [];
+    const totals = computeTotals(items, editing.discount || 0, profile?.taxRatePercent || 0);
+    await upsertRecord<Order>(
+      'orders',
+      {
+        id: editing.id || '',
+        orderNumber: (editing.orderNumber || '').trim() || `ORD-${Date.now().toString(36).toUpperCase()}`,
+        customerId: editing.customerId || '',
+        customerName: editing.customerName.trim(),
+        orderDate: editing.orderDate || todayJakartaISO(),
+        dueDate: editing.dueDate || '',
+        status: (editing.status || 'pending') as OrderStatus,
+        items,
+        subtotal: totals.subtotal,
+        discount: Math.max(0, roundIDR(editing.discount || 0)),
+        taxAmount: totals.taxAmount,
+        totalAmount: totals.totalAmount,
+        totalCost: totals.totalCost,
+        paidAmount: Math.max(0, roundIDR(Number(editing.paidAmount) || 0)),
+        notes: (editing.notes || '').trim(),
+        invoiceId: editing.invoiceId || '',
+      },
+      isNew
+    );
+    setEditing(null);
+  };
+
+  const handleGenerateInvoice = async (ord: Order) => {
+    if (ord.invoiceId) {
+      onOpenInvoices();
+      return;
+    }
+    const cust = customers.find((c) => c.id === ord.customerId || c.name === ord.customerName);
+    const invId = generateRecordId('inv');
+    const today = todayJakartaISO();
+    const invNum = `INV-${today.slice(0, 4)}-${String(Math.floor(100 + Math.random() * 900))}`;
+    const status =
+      ord.paidAmount >= ord.totalAmount && ord.totalAmount > 0
+        ? 'paid'
+        : ord.paidAmount > 0
+        ? 'partial'
+        : 'unpaid';
+
+    await upsertRecord<Invoice>(
+      'invoices',
+      {
+        id: invId,
+        invoiceNumber: invNum,
+        orderId: ord.id,
+        customerId: ord.customerId || cust?.id || '',
+        customerName: ord.customerName,
+        customerPhone: cust?.phone || '',
+        customerAddress: cust?.address || '',
+        issueDate: today,
+        dueDate: ord.dueDate || addDaysISO(today, 7),
+        status,
+        items: ord.items,
+        subtotal: ord.subtotal ?? ord.totalAmount,
+        discount: ord.discount ?? 0,
+        taxAmount: ord.taxAmount ?? 0,
+        totalAmount: ord.totalAmount,
+        paidAmount: ord.paidAmount,
+        notes: ord.notes || profile?.invoiceNotes || '',
+      },
+      true
+    );
+
+    await upsertRecord<Order>(
+      'orders',
+      {
+        ...ord,
+        invoiceId: invId,
+      },
+      false
+    );
+
+    showToast(t.orders.invoiceCreated, 'success');
+    onOpenInvoices();
+  };
+
+  const inputCls =
+    'w-full min-h-[42px] px-3 py-2 text-sm bg-white dark:bg-[#191719] border border-[#EEE7E8] dark:border-[#393236] text-[#30282B] dark:text-[#F5EFF1] placeholder:text-[#82767A] dark:placeholder:text-[#B5A8AD] rounded-xl focus:outline-none focus:border-[#B76E79] dark:focus:border-[#D99AA7]';
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-[#30282B] dark:text-[#F5EFF1]">{t.orders.title}</h1>
+          <p className="text-sm text-[#82767A] dark:text-[#B5A8AD] mt-0.5">{t.orders.subtitle}</p>
+        </div>
+        <button
+          type="button"
+          onClick={openNew}
+          className="min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-[#B76E79] text-white text-xs font-semibold hover:bg-[#A35E69] dark:bg-[#D99AA7] dark:text-[#191719] dark:hover:bg-[#C88896] transition-colors whitespace-nowrap shadow-2xs"
+        >
+          <Plus className="w-4 h-4" />
+          {t.orders.addOrder}
+        </button>
+      </div>
+
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div className="relative flex-1 max-w-sm">
+          <Search className="w-4 h-4 text-[#82767A] dark:text-[#B5A8AD] absolute left-3 top-1/2 -translate-y-1/2" />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder={t.common.search}
+            className="w-full min-h-[42px] pl-9 pr-3 py-2 text-sm bg-white dark:bg-[#292427] border border-[#EEE7E8] dark:border-[#393236] text-[#30282B] dark:text-[#F5EFF1] placeholder:text-[#82767A] dark:placeholder:text-[#B5A8AD] rounded-xl focus:outline-none focus:border-[#B76E79] dark:focus:border-[#D99AA7]"
+          />
+        </div>
+
+        <div className="flex items-center gap-1 p-1 bg-white dark:bg-[#211E20] border border-[#EEE7E8] dark:border-[#393236] rounded-xl overflow-x-auto">
+          {(['all', 'pending', 'in_production', 'ready', 'delivered', 'cancelled'] as const).map((st) => (
+            <button
+              key={st}
+              type="button"
+              onClick={() => setStatusFilter(st)}
+              className={`min-h-[34px] px-3 py-1 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 ${
+                statusFilter === st
+                  ? 'bg-[#F8EEF0] dark:bg-[#292427] text-[#B76E79] dark:text-[#D99AA7]'
+                  : 'text-[#82767A] dark:text-[#B5A8AD] hover:text-[#30282B] dark:hover:text-[#F5EFF1]'
+              }`}
+            >
+              {st === 'all' ? t.common.all : t.orders.statuses[st]}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="bg-white dark:bg-[#292427] border border-[#EEE7E8] dark:border-[#393236] rounded-xl overflow-hidden shadow-xs">
+        {filtered.length === 0 ? (
+          <div className="p-10 text-center space-y-2">
+            <p className="text-sm font-medium text-[#30282B] dark:text-[#F5EFF1]">{t.common.noData}</p>
+            <p className="text-xs text-[#82767A] dark:text-[#B5A8AD] max-w-md mx-auto">{t.orders.emptyHint}</p>
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead className="bg-[#FAF8F7] dark:bg-[#211E20] text-xs text-[#82767A] dark:text-[#B5A8AD] border-b border-[#EEE7E8] dark:border-[#393236]">
+                <tr>
+                  <th className="text-left font-medium px-5 py-3">{t.orders.orderNumber}</th>
+                  <th className="text-left font-medium px-3 py-3">{t.orders.customer}</th>
+                  <th className="text-left font-medium px-3 py-3">{t.common.date}</th>
+                  <th className="text-left font-medium px-3 py-3">{t.common.status}</th>
+                  <th className="text-right font-medium px-3 py-3">{t.common.total}</th>
+                  <th className="text-right font-medium px-3 py-3">{t.orders.outstandingPayment}</th>
+                  <th className="text-right font-medium px-5 py-3">{t.common.actions}</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#EEE7E8] dark:divide-[#393236]">
+                {filtered.map((ord) => {
+                  const outstanding = Math.max(0, (ord.totalAmount || 0) - (ord.paidAmount || 0));
+                  const isLocked = ord.status === 'cancelled';
+                  const statusTone =
+                    ord.status === 'delivered'
+                      ? 'text-[#648B70] dark:text-[#7EA88B]'
+                      : ord.status === 'cancelled'
+                      ? 'text-[#C76D76] dark:text-[#DF8790]'
+                      : ord.status === 'ready'
+                      ? 'text-[#B76E79] dark:text-[#D99AA7]'
+                      : 'text-[#82767A] dark:text-[#B5A8AD]';
+                  return (
+                    <tr key={ord.id} className="hover:bg-[#F8EEF0]/70 dark:hover:bg-[#D99AA7]/10 transition-colors">
+                      <td className="px-5 py-3 font-mono text-xs font-semibold text-[#30282B] dark:text-[#F5EFF1] whitespace-nowrap">
+                        {ord.orderNumber}
+                      </td>
+                      <td className="px-3 py-3 text-[#30282B] dark:text-[#F5EFF1] font-medium">{ord.customerName}</td>
+                      <td className="px-3 py-3 font-mono text-xs text-[#82767A] dark:text-[#B5A8AD] whitespace-nowrap">
+                        {formatDateDDMMYYYY(ord.orderDate)}
+                      </td>
+                      <td className={`px-3 py-3 text-xs font-medium whitespace-nowrap ${statusTone}`}>
+                        {t.orders.statuses[ord.status] || ord.status}
+                      </td>
+                      <td className="px-3 py-3 text-right font-mono tabular-nums font-medium text-[#30282B] dark:text-[#F5EFF1] whitespace-nowrap">
+                        {formatIDR(ord.totalAmount)}
+                      </td>
+                      <td className="px-3 py-3 text-right font-mono tabular-nums whitespace-nowrap">
+                        <span
+                          className={
+                            outstanding > 0
+                              ? 'text-[#C49355] dark:text-[#D8AC72] font-semibold'
+                              : 'text-[#648B70] dark:text-[#7EA88B]'
+                          }
+                        >
+                          {formatIDR(outstanding)}
+                        </span>
+                      </td>
+                      <td className="px-5 py-3 text-right whitespace-nowrap">
+                        <div className="inline-flex items-center gap-1">
+                          {!isLocked && (
+                            <button
+                              type="button"
+                              onClick={() => handleGenerateInvoice(ord)}
+                              title={ord.invoiceId ? t.orders.viewInvoice : t.orders.generateInvoice}
+                              className="min-h-[38px] inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[#EEE7E8] dark:border-[#393236] bg-white dark:bg-[#211E20] text-xs font-medium text-[#30282B] dark:text-[#F5EFF1] hover:bg-[#FAF8F7] dark:hover:bg-[#332D30]"
+                            >
+                              <FileText className="w-3.5 h-3.5 text-[#B76E79] dark:text-[#D99AA7]" />
+                              <span className="hidden sm:inline">
+                                {ord.invoiceId ? t.orders.viewInvoice : t.orders.generateInvoice}
+                              </span>
+                            </button>
+                          )}
+                          {isLocked ? (
+                            <span className="min-h-[38px] inline-flex items-center gap-1 px-2 text-xs text-[#82767A] dark:text-[#B5A8AD]">
+                              <Lock className="w-3.5 h-3.5" />
+                            </span>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => openEdit(ord)}
+                              aria-label={t.common.edit}
+                              className="min-h-[38px] min-w-[38px] inline-flex items-center justify-center rounded-lg text-[#82767A] dark:text-[#B5A8AD] hover:text-[#30282B] dark:hover:text-[#F5EFF1] hover:bg-[#FAF8F7] dark:hover:bg-[#332D30]"
+                            >
+                              <Edit2 className="w-4 h-4" />
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => deleteRecord('orders', ord.id)}
+                            aria-label={t.common.delete}
+                            className="min-h-[38px] min-w-[38px] inline-flex items-center justify-center rounded-lg text-[#C76D76] dark:text-[#DF8790] hover:bg-[#F8EEF0] dark:hover:bg-[#332D30]"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      {editing && (
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#30282B]/40 dark:bg-black/60 backdrop-blur-xs p-0 sm:p-4">
+          <form
+            onSubmit={handleSave}
+            className="w-full sm:max-w-2xl bg-white dark:bg-[#292427] rounded-t-2xl sm:rounded-2xl border border-[#EEE7E8] dark:border-[#393236] p-6 space-y-4 max-h-[92vh] overflow-y-auto shadow-xl"
+          >
+            <div className="flex items-center justify-between">
+              <h2 className="text-lg font-semibold text-[#30282B] dark:text-[#F5EFF1]">
+                {isNew ? t.orders.addOrder : t.orders.editOrder}
+              </h2>
+              <button
+                type="button"
+                onClick={() => setEditing(null)}
+                aria-label={t.common.close}
+                className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg text-[#82767A] dark:text-[#B5A8AD] hover:bg-[#FAF8F7] dark:hover:bg-[#211E20]"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-medium text-[#30282B] dark:text-[#F5EFF1] mb-1">
+                  {t.orders.orderNumber} *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={editing.orderNumber || ''}
+                  onChange={(e) => setEditing({ ...editing, orderNumber: e.target.value })}
+                  className={`${inputCls} font-mono`}
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-[#30282B] dark:text-[#F5EFF1] mb-1">
+                  {t.common.status}
+                </label>
+                <select
+                  value={editing.status || 'pending'}
+                  onChange={(e) => setEditing({ ...editing, status: e.target.value as OrderStatus })}
+                  className={inputCls}
+                >
+                  {(['pending', 'in_production', 'ready', 'delivered', 'cancelled'] as OrderStatus[]).map((st) => (
+                    <option key={st} value={st}>{t.orders.statuses[st]}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="sm:col-span-2">
+                <label className="block text-xs font-medium text-[#30282B] dark:text-[#F5EFF1] mb-1">
+                  {t.orders.customer} *
+                </label>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <select
+                    value={editing.customerId || ''}
+                    onChange={(e) => {
+                      const c = customers.find((x) => x.id === e.target.value);
+                      setEditing({
+                        ...editing,
+                        customerId: e.target.value,
+                        customerName: c ? c.name : editing.customerName,
+                      });
+                    }}
+                    className={inputCls}
+                  >
+                    <option value="">{t.orders.selectCustomer}</option>
+                    {customers.map((c) => (
+                      <option key={c.id} value={c.id}>{c.name}</option>
+                    ))}
+                  </select>
+                  <input
+                    type="text"
+                    required
+                    value={editing.customerName || ''}
+                    onChange={(e) => setEditing({ ...editing, customerName: e.target.value })}
+                    placeholder={t.customers.name}
+                    className={inputCls}
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-[#30282B] dark:text-[#F5EFF1] mb-1">
+                  {t.orders.orderDate}
+                </label>
+                <input
+                  type="date"
+                  required
+                  value={editing.orderDate || ''}
+                  onChange={(e) => setEditing({ ...editing, orderDate: e.target.value })}
+                  className={`${inputCls} font-mono`}
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-[#30282B] dark:text-[#F5EFF1] mb-1">
+                  {t.orders.dueDate}
+                </label>
+                <input
+                  type="date"
+                  value={editing.dueDate || ''}
+                  onChange={(e) => setEditing({ ...editing, dueDate: e.target.value })}
+                  className={`${inputCls} font-mono`}
+                />
+              </div>
+            </div>
+
+            <div className="space-y-2 border-t border-[#EEE7E8] dark:border-[#393236] pt-4">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold text-[#30282B] dark:text-[#F5EFF1]">{t.orders.items}</span>
+                <button
+                  type="button"
+                  onClick={addItemLine}
+                  className="min-h-[36px] inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#EEE7E8] dark:border-[#393236] bg-white dark:bg-[#211E20] text-xs font-semibold text-[#30282B] dark:text-[#F5EFF1] hover:bg-[#FAF8F7] dark:hover:bg-[#332D30]"
+                >
+                  <Plus className="w-3.5 h-3.5 text-[#B76E79] dark:text-[#D99AA7]" />
+                  {t.orders.addItem}
+                </button>
+              </div>
+
+              {(editing.items || []).map((line, idx) => (
+                <div key={idx} className="grid grid-cols-12 gap-2 items-center">
+                  <div className="col-span-5">
+                    <select
+                      value={line.productId || ''}
+                      onChange={(e) => updateLine(idx, { productId: e.target.value })}
+                      className="w-full min-h-[40px] px-2 text-xs bg-white dark:bg-[#191719] border border-[#EEE7E8] dark:border-[#393236] text-[#30282B] dark:text-[#F5EFF1] rounded-lg"
+                    >
+                      <option value="">{t.orders.selectProduct}</option>
+                      {products.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.name} ({formatIDR(p.sellingPrice)})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="col-span-2">
+                    <input
+                      type="number"
+                      min="0.1"
+                      step="any"
+                      value={line.quantity}
+                      onChange={(e) => updateLine(idx, { quantity: roundDecimal(Number(e.target.value), 2) })}
+                      className="w-full min-h-[40px] px-2 text-xs font-mono bg-white dark:bg-[#191719] border border-[#EEE7E8] dark:border-[#393236] text-[#30282B] dark:text-[#F5EFF1] rounded-lg"
+                    />
+                  </div>
+                  <div className="col-span-2">
+                    <input
+                      type="number"
+                      min="0"
+                      value={line.unitPrice}
+                      onChange={(e) => updateLine(idx, { unitPrice: roundIDR(Number(e.target.value)) })}
+                      className="w-full min-h-[40px] px-2 text-xs font-mono bg-white dark:bg-[#191719] border border-[#EEE7E8] dark:border-[#393236] text-[#30282B] dark:text-[#F5EFF1] rounded-lg"
+                    />
+                  </div>
+                  <div className="col-span-2 text-right font-mono tabular-nums text-xs text-[#30282B] dark:text-[#F5EFF1]">
+                    {formatNumber(line.lineTotal)}
+                  </div>
+                  <div className="col-span-1 text-right">
+                    <button
+                      type="button"
+                      onClick={() => removeLine(idx)}
+                      className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-lg text-[#C76D76] dark:text-[#DF8790] hover:bg-[#F8EEF0] dark:hover:bg-[#332D30]"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 border-t border-[#EEE7E8] dark:border-[#393236] pt-4">
+              <div>
+                <label className="block text-xs font-medium text-[#30282B] dark:text-[#F5EFF1] mb-1">
+                  {t.common.discount} (Rp)
+                </label>
+                <input
+                  type="number"
+                  min="0"
+                  value={editing.discount ?? 0}
+                  onChange={(e) => {
+                    const disc = Math.max(0, roundIDR(Number(e.target.value)));
+                    const totals = computeTotals(editing.items || [], disc, profile?.taxRatePercent || 0);
+                    setEditing({ ...editing, discount: disc, ...totals });
+                  }}
+                  className={`${inputCls} font-mono`}
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-[#30282B] dark:text-[#F5EFF1] mb-1">
+                  {t.orders.paidAmount}
+                </label>
+                <input
+                  type="number"
+                  min="0"
+                  value={editing.paidAmount ?? 0}
+                  onChange={(e) => setEditing({ ...editing, paidAmount: Number(e.target.value) })}
+                  className={`${inputCls} font-mono`}
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-[#30282B] dark:text-[#F5EFF1] mb-1">
+                {t.common.notes}
+              </label>
+              <textarea
+                rows={2}
+                value={editing.notes || ''}
+                onChange={(e) => setEditing({ ...editing, notes: e.target.value })}
+                className="w-full px-3 py-2 text-sm bg-white dark:bg-[#191719] border border-[#EEE7E8] dark:border-[#393236] text-[#30282B] dark:text-[#F5EFF1] rounded-xl focus:outline-none focus:border-[#B76E79] dark:focus:border-[#D99AA7]"
+              />
+            </div>
+
+            <div className="flex items-center justify-between pt-2 border-t border-[#EEE7E8] dark:border-[#393236]">
+              <div className="text-xs font-mono tabular-nums text-[#82767A] dark:text-[#B5A8AD]">
+                {t.common.total}:{' '}
+                <strong className="text-[#30282B] dark:text-[#F5EFF1]">{formatIDR(editing.totalAmount || 0)}</strong>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setEditing(null)}
+                  className="min-h-[44px] px-4 py-2 rounded-xl border border-[#EEE7E8] dark:border-[#393236] bg-white dark:bg-[#292427] text-xs font-semibold text-[#30282B] dark:text-[#F5EFF1] hover:bg-[#FAF8F7] dark:hover:bg-[#332D30]"
+                >
+                  {t.common.cancel}
+                </button>
+                <button
+                  type="submit"
+                  className="min-h-[44px] px-5 py-2 rounded-xl bg-[#B76E79] text-white text-xs font-semibold hover:bg-[#A35E69] dark:bg-[#D99AA7] dark:text-[#191719] dark:hover:bg-[#C88896]"
+                >
+                  {t.common.save}
+                </button>
+              </div>
+            </div>
+          </form>
+        </div>
+      )}
+    </div>
+  );
+};

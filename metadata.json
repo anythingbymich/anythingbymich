@@ -1,0 +1,6 @@
+{
+  "name": "anythingbymich",
+  "description": "Bilingual culinary studio and bakery management PWA for recipes, costing, inventory, orders, invoices, expenses, and financial reports.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

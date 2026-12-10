@@ -95,7 +95,8 @@ interface WorkspaceContextValue {
   upsertRecord: <T extends { id: string }>(
     col: CollectionName,
     record: Omit<T, 'ownerId'> & { id?: string },
-    isNew: boolean
+    isNew: boolean,
+    silent?: boolean
   ) => Promise<T>;
   deleteRecord: (col: CollectionName, id: string) => Promise<void>;
   syncPendingQueue: () => Promise<void>;
@@ -646,7 +647,8 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     async <T extends { id: string }>(
       col: CollectionName,
       record: Omit<T, 'ownerId'> & { id?: string },
-      isNew: boolean
+      isNew: boolean,
+      silent = false
     ): Promise<T> => {
       if (!user || !isAuthorizedUser(user)) throw new Error('Unauthorized account');
       const prefix = col.slice(0, 3);
@@ -682,7 +684,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           status: 'pending',
         });
         setSyncQueue(await getSyncQueue(user.uid));
-        showToast(getTranslations(lang).common.savedSuccess, 'warning');
+        if (!silent) showToast(getTranslations(lang).common.savedSuccess, 'warning');
         return fullRecord;
       }
 
@@ -703,7 +705,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
             updatedAt: serverTimestamp(),
           });
         }
-        showToast(getTranslations(lang).common.savedSuccess, 'success');
+        if (!silent) showToast(getTranslations(lang).common.savedSuccess, 'success');
       } catch (err) {
         if (isNetworkOrOfflineError(err)) {
           await enqueueSyncMutation({
@@ -718,7 +720,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
             status: 'pending',
           });
           setSyncQueue(await getSyncQueue(user.uid));
-          showToast(getTranslations(lang).common.savedSuccess, 'warning');
+          if (!silent) showToast(getTranslations(lang).common.savedSuccess, 'warning');
         } else {
           handleFirestoreError(err, isNew ? OperationType.CREATE : OperationType.UPDATE, docPath);
         }

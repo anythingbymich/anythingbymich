@@ -156,6 +156,7 @@ export const TRANSLATIONS = {
       inStock: 'In Stock',
       emptyHint: 'Add flour, butter, sugar, boxes, or other raw materials to calculate accurate recipe costs.',
       stockValue: 'Total Inventory Value',
+      syncedRecipesToast: 'Ingredient saved & {count} linked recipe(s) updated.',
     },
 
     // Recipes
@@ -561,6 +562,7 @@ export const TRANSLATIONS = {
       inStock: 'Tersedia',
       emptyHint: 'Tambahkan tepung, mentega, gula, kemasan, atau bahan lain untuk menghitung biaya resep secara akurat.',
       stockValue: 'Total Nilai Stok Persediaan',
+      syncedRecipesToast: 'Bahan baku disimpan & {count} resep terkait diperbarui.',
     },
 
     // Recipes

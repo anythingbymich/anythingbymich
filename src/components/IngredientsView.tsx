@@ -2,10 +2,10 @@ import React, { useMemo, useState } from 'react';
 import { AlertCircle, Edit2, Plus, Search, Trash2, X } from 'lucide-react';
 import { useWorkspace } from '../context/WorkspaceContext.tsx';
 import { formatIDR, formatNumber, roundDecimal } from '../lib/format.ts';
-import type { Ingredient } from '../types/index.ts';
+import type { Ingredient, Recipe } from '../types/index.ts';
 
 export const IngredientsView: React.FC = () => {
-  const { t, ingredients, upsertRecord, deleteRecord } = useWorkspace();
+  const { t, ingredients, recipes, upsertRecord, deleteRecord, showToast } = useWorkspace();
   const [search, setSearch] = useState('');
   const [stockFilter, setStockFilter] = useState<'all' | 'low'>('all');
   const [editing, setEditing] = useState<Partial<Ingredient> | null>(null);
@@ -52,7 +52,7 @@ export const IngredientsView: React.FC = () => {
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editing || !editing.name?.trim() || !editing.unit?.trim()) return;
-    await upsertRecord<Ingredient>(
+    const savedIngredient = await upsertRecord<Ingredient>(
       'ingredients',
       {
         id: editing.id || '',
@@ -66,6 +66,55 @@ export const IngredientsView: React.FC = () => {
       },
       isNew
     );
+
+    if (!isNew) {
+      let updatedRecipesCount = 0;
+      for (const rec of recipes) {
+        let changed = false;
+        const nextItems = rec.items.map((line) => {
+          if (line.ingredientId !== savedIngredient.id) return line;
+          const nextUnitCost = savedIngredient.costPerUnit;
+          const nextLineCost = roundDecimal((line.quantity || 0) * nextUnitCost, 2);
+          if (
+            line.unitCost !== nextUnitCost ||
+            line.lineCost !== nextLineCost ||
+            line.ingredientName !== savedIngredient.name ||
+            line.unit !== savedIngredient.unit
+          ) {
+            changed = true;
+            return {
+              ...line,
+              ingredientName: savedIngredient.name,
+              unit: savedIngredient.unit,
+              unitCost: nextUnitCost,
+              lineCost: nextLineCost,
+            };
+          }
+          return line;
+        });
+
+        if (changed) {
+          updatedRecipesCount += 1;
+          await upsertRecord<Recipe>(
+            'recipes',
+            {
+              ...rec,
+              items: nextItems,
+            },
+            false,
+            true
+          );
+        }
+      }
+
+      if (updatedRecipesCount > 0) {
+        showToast(
+          t.ingredients.syncedRecipesToast.replace('{count}', String(updatedRecipesCount)),
+          'success'
+        );
+      }
+    }
+
     setEditing(null);
   };
 

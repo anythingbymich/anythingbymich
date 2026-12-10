@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import {
   CheckCircle2,
+  ChevronRight,
   Clock,
   Edit2,
   FileText,
@@ -71,7 +72,7 @@ export const OrdersView: React.FC<Props> = ({ onOpenInvoices }) => {
       customerName: '',
       orderDate: today,
       dueDate: today,
-      dueTime: '10:00',
+      dueTime: '',
       status: 'pending',
       items: [],
       subtotal: 0,
@@ -177,15 +178,63 @@ export const OrdersView: React.FC<Props> = ({ onOpenInvoices }) => {
     setEditing(null);
   };
 
-  const TOGGLE_CYCLE: OrderStatus[] = ['in_production', 'ready', 'delivered', 'received'];
-
-  const handleQuickStatusToggle = async (ord: Order, clickedStatus: OrderStatus) => {
-    if (ord.status === 'cancelled') return;
-    let nextStatus = clickedStatus;
-    if (ord.status === clickedStatus) {
-      const idx = TOGGLE_CYCLE.indexOf(clickedStatus);
-      nextStatus = TOGGLE_CYCLE[(idx + 1) % TOGGLE_CYCLE.length];
+  const getNextStatus = (status: OrderStatus): OrderStatus => {
+    switch (status) {
+      case 'pending':
+        return 'in_production';
+      case 'in_production':
+        return 'ready';
+      case 'ready':
+        return 'delivered';
+      case 'delivered':
+        return 'received';
+      default:
+        return 'in_production';
     }
+  };
+
+  const getStepMeta = (status: OrderStatus): {
+    label: string;
+    icon: React.ComponentType<{ className?: string }>;
+    cls: string;
+  } => {
+    switch (status) {
+      case 'in_production':
+        return {
+          label: t.orders.toggleSteps.making,
+          icon: UtensilsCrossed,
+          cls: 'bg-[#FFEFF5] dark:bg-[#D99AA7]/20 text-[#D6407E] dark:text-[#D99AA7] border-[#F5A4C7] dark:border-[#D99AA7]/60 hover:bg-[#FFDCEB] dark:hover:bg-[#D99AA7]/30',
+        };
+      case 'ready':
+        return {
+          label: t.orders.toggleSteps.ready,
+          icon: PackageCheck,
+          cls: 'bg-[#C49355]/15 dark:bg-[#D8AC72]/20 text-[#9B6E34] dark:text-[#D8AC72] border-[#C49355]/60 dark:border-[#D8AC72]/60 hover:bg-[#C49355]/25 dark:hover:bg-[#D8AC72]/30',
+        };
+      case 'delivered':
+        return {
+          label: t.orders.toggleSteps.delivered,
+          icon: Truck,
+          cls: 'bg-[#F168A0] text-white dark:bg-[#D99AA7] dark:text-[#191719] border-[#F168A0] dark:border-[#D99AA7] hover:bg-[#D94B86] dark:hover:bg-[#C88896]',
+        };
+      case 'received':
+        return {
+          label: t.orders.toggleSteps.received,
+          icon: CheckCircle2,
+          cls: 'bg-[#648B70] text-white dark:bg-[#7EA88B] dark:text-[#191719] border-[#648B70] dark:border-[#7EA88B] hover:bg-[#54785F] dark:hover:bg-[#6E997B]',
+        };
+      default:
+        return {
+          label: t.orders.statuses.pending,
+          icon: Clock,
+          cls: 'bg-[#FFF7FA] dark:bg-[#191719] text-[#7E5C6B] dark:text-[#B5A8AD] border-[#F5D6E3] dark:border-[#393236] hover:bg-[#FFEFF5] dark:hover:bg-[#292427] hover:text-[#D6407E] dark:hover:text-[#D99AA7]',
+        };
+    }
+  };
+
+  const handleQuickStatusToggle = async (ord: Order) => {
+    if (ord.status === 'cancelled') return;
+    const nextStatus = getNextStatus(ord.status);
     await upsertRecord<Order>(
       'orders',
       {
@@ -321,41 +370,10 @@ export const OrdersView: React.FC<Props> = ({ onOpenInvoices }) => {
                 {filtered.map((ord) => {
                   const outstanding = Math.max(0, (ord.totalAmount || 0) - (ord.paidAmount || 0));
                   const isLocked = ord.status === 'cancelled';
-                  const toggleSteps: Array<{
-                    status: OrderStatus;
-                    label: string;
-                    icon: React.ComponentType<{ className?: string }>;
-                    activeCls: string;
-                  }> = [
-                    {
-                      status: 'in_production',
-                      label: t.orders.toggleSteps.making,
-                      icon: UtensilsCrossed,
-                      activeCls:
-                        'bg-[#FFEFF5] dark:bg-[#D99AA7]/20 text-[#D6407E] dark:text-[#D99AA7] border-[#F5A4C7] dark:border-[#D99AA7]/60 shadow-2xs',
-                    },
-                    {
-                      status: 'ready',
-                      label: t.orders.toggleSteps.ready,
-                      icon: PackageCheck,
-                      activeCls:
-                        'bg-[#C49355]/15 dark:bg-[#D8AC72]/20 text-[#9B6E34] dark:text-[#D8AC72] border-[#C49355]/60 dark:border-[#D8AC72]/60 shadow-2xs',
-                    },
-                    {
-                      status: 'delivered',
-                      label: t.orders.toggleSteps.delivered,
-                      icon: Truck,
-                      activeCls:
-                        'bg-[#F168A0] text-white dark:bg-[#D99AA7] dark:text-[#191719] border-[#F168A0] dark:border-[#D99AA7] shadow-2xs',
-                    },
-                    {
-                      status: 'received',
-                      label: t.orders.toggleSteps.received,
-                      icon: CheckCircle2,
-                      activeCls:
-                        'bg-[#648B70] text-white dark:bg-[#7EA88B] dark:text-[#191719] border-[#648B70] dark:border-[#7EA88B] shadow-2xs',
-                    },
-                  ];
+                  const currentStep = getStepMeta(ord.status);
+                  const nextStep = getStepMeta(getNextStatus(ord.status));
+                  const StepIcon = currentStep.icon;
+                  const tooltip = t.calendar.nextStepTooltip.replace('{next}', nextStep.label);
                   return (
                     <tr key={ord.id} className="hover:bg-[#FFEFF5]/70 dark:hover:bg-[#D99AA7]/10 transition-colors">
                       <td className="px-5 py-3">
@@ -382,39 +400,17 @@ export const OrdersView: React.FC<Props> = ({ onOpenInvoices }) => {
                             <span>{t.orders.statuses.cancelled}</span>
                           </span>
                         ) : (
-                          <div className="space-y-1">
-                            <div
-                              className="inline-flex items-center gap-1 p-1 rounded-xl bg-[#FFF7FA] dark:bg-[#191719] border border-[#F5D6E3] dark:border-[#393236]"
-                              role="group"
-                              aria-label={`${ord.orderNumber} ${t.common.status}`}
-                            >
-                              {toggleSteps.map((step) => {
-                                const Icon = step.icon;
-                                const isActive = ord.status === step.status;
-                                return (
-                                  <button
-                                    key={step.status}
-                                    type="button"
-                                    onClick={() => handleQuickStatusToggle(ord, step.status)}
-                                    aria-pressed={isActive}
-                                    className={`min-h-[34px] inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-[11px] font-semibold transition-colors whitespace-nowrap shrink-0 ${
-                                      isActive
-                                        ? step.activeCls
-                                        : 'border-transparent text-[#7E5C6B] dark:text-[#B5A8AD] hover:text-[#361E28] dark:hover:text-[#F5EFF1] hover:bg-white dark:hover:bg-[#292427]'
-                                    }`}
-                                  >
-                                    <Icon className="w-3 h-3 shrink-0" />
-                                    <span>{step.label}</span>
-                                  </button>
-                                );
-                              })}
-                            </div>
-                            {ord.status === 'pending' && (
-                              <div className="text-[11px] text-[#7E5C6B] dark:text-[#B5A8AD] px-1">
-                                {t.orders.statuses.pending}
-                              </div>
-                            )}
-                          </div>
+                          <button
+                            type="button"
+                            onClick={() => handleQuickStatusToggle(ord)}
+                            title={tooltip}
+                            aria-label={`${ord.orderNumber}: ${currentStep.label}. ${tooltip}`}
+                            className={`min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold transition-all shadow-2xs whitespace-nowrap active:scale-[0.98] ${currentStep.cls}`}
+                          >
+                            <StepIcon className="w-3.5 h-3.5 shrink-0" />
+                            <span>{currentStep.label}</span>
+                            <ChevronRight className="w-3.5 h-3.5 opacity-75 shrink-0" />
+                          </button>
                         )}
                       </td>
                       <td className="px-3 py-3 text-right font-mono tabular-nums whitespace-nowrap">

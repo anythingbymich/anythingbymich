@@ -14,6 +14,25 @@ export const RecipesView: React.FC<Props> = ({ onOpenCalculator }) => {
   const [editing, setEditing] = useState<Partial<Recipe> | null>(null);
   const [isNew, setIsNew] = useState(false);
 
+  const ingredientMap = useMemo(
+    () => new Map(ingredients.map((i) => [i.id, i])),
+    [ingredients]
+  );
+
+  const resolveItems = (items: RecipeItem[]): RecipeItem[] =>
+    items.map((line) => {
+      const ing = ingredientMap.get(line.ingredientId);
+      if (!ing) return line;
+      const unitCost = ing.costPerUnit;
+      return {
+        ...line,
+        ingredientName: ing.name,
+        unit: ing.unit,
+        unitCost,
+        lineCost: roundDecimal((line.quantity || 0) * unitCost, 2),
+      };
+    });
+
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return recipes
@@ -48,7 +67,7 @@ export const RecipesView: React.FC<Props> = ({ onOpenCalculator }) => {
 
   const openEdit = (r: Recipe) => {
     setIsNew(false);
-    setEditing({ ...r, items: r.items.map((it) => ({ ...it })) });
+    setEditing({ ...r, items: resolveItems(r.items) });
   };
 
   const addIngredientLine = () => {
@@ -159,7 +178,8 @@ export const RecipesView: React.FC<Props> = ({ onOpenCalculator }) => {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {filtered.map((recipe) => {
-            const totals = computeRecipeTotals(recipe);
+            const liveItems = resolveItems(recipe.items);
+            const totals = computeRecipeTotals({ ...recipe, items: liveItems });
             return (
               <div
                 key={recipe.id}
@@ -197,7 +217,7 @@ export const RecipesView: React.FC<Props> = ({ onOpenCalculator }) => {
                   </div>
 
                   <div className="border-t border-[#F5D6E3] dark:border-[#393236] pt-3 space-y-1.5 text-xs">
-                    {recipe.items.slice(0, 4).map((line, i) => (
+                    {liveItems.slice(0, 4).map((line, i) => (
                       <div key={i} className="flex items-center justify-between text-[#7E5C6B] dark:text-[#B5A8AD]">
                         <span className="truncate pr-2">
                           {line.ingredientName} ({formatNumber(line.quantity, 2)} {line.unit})
@@ -207,8 +227,8 @@ export const RecipesView: React.FC<Props> = ({ onOpenCalculator }) => {
                         </span>
                       </div>
                     ))}
-                    {recipe.items.length > 4 && (
-                      <div className="text-[#7E5C6B] dark:text-[#B5A8AD]">+{recipe.items.length - 4} more</div>
+                    {liveItems.length > 4 && (
+                      <div className="text-[#7E5C6B] dark:text-[#B5A8AD]">+{liveItems.length - 4} more</div>
                     )}
                   </div>
                 </div>

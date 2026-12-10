@@ -174,7 +174,7 @@ service cloud.firestore {
     }
 
     function isValidOrderStatus(status) {
-      return status == 'pending' || status == 'in_production' || status == 'ready' || status == 'delivered' || status == 'cancelled';
+      return status == 'pending' || status == 'in_production' || status == 'ready' || status == 'delivered' || status == 'received' || status == 'cancelled';
     }
 
     function isValidOrder(data, userId, docId) {

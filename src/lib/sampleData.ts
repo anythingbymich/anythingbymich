@@ -200,7 +200,7 @@ export function buildSampleWorkspaceData(ownerId: string, lang: Language) {
       orderDate: twoDaysAgo,
       dueDate: today,
       dueTime: '09:30',
-      status: 'delivered',
+      status: 'received',
       items: [
         { productId: 'prod_sample_basque', name: products[0].name, quantity: 4, unit: products[0].unit, unitPrice: 345000, unitCost: 151880, lineTotal: 1380000, lineCost: 607520 },
         { productId: 'prod_sample_matcha', name: products[1].name, quantity: 6, unit: products[1].unit, unitPrice: 145000, unitCost: 61460, lineTotal: 870000, lineCost: 368760 },

@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import {
+  CheckCircle2,
   Clock,
   Edit2,
   FileText,
@@ -176,8 +177,15 @@ export const OrdersView: React.FC<Props> = ({ onOpenInvoices }) => {
     setEditing(null);
   };
 
-  const handleQuickStatusToggle = async (ord: Order, nextStatus: OrderStatus) => {
-    if (ord.status === 'cancelled' || ord.status === nextStatus) return;
+  const TOGGLE_CYCLE: OrderStatus[] = ['in_production', 'ready', 'delivered', 'received'];
+
+  const handleQuickStatusToggle = async (ord: Order, clickedStatus: OrderStatus) => {
+    if (ord.status === 'cancelled') return;
+    let nextStatus = clickedStatus;
+    if (ord.status === clickedStatus) {
+      const idx = TOGGLE_CYCLE.indexOf(clickedStatus);
+      nextStatus = TOGGLE_CYCLE[(idx + 1) % TOGGLE_CYCLE.length];
+    }
     await upsertRecord<Order>(
       'orders',
       {
@@ -274,7 +282,7 @@ export const OrdersView: React.FC<Props> = ({ onOpenInvoices }) => {
         </div>
 
         <div className="flex items-center gap-1 p-1 bg-white dark:bg-[#211E20] border border-[#EEE7E8] dark:border-[#393236] rounded-xl overflow-x-auto">
-          {(['all', 'pending', 'in_production', 'ready', 'delivered', 'cancelled'] as const).map((st) => (
+          {(['all', 'pending', 'in_production', 'ready', 'delivered', 'received', 'cancelled'] as const).map((st) => (
             <button
               key={st}
               type="button"
@@ -306,7 +314,6 @@ export const OrdersView: React.FC<Props> = ({ onOpenInvoices }) => {
                   <th className="text-left font-medium px-3 py-3">{t.orders.dueDate}</th>
                   <th className="text-left font-medium px-3 py-3">{t.common.status}</th>
                   <th className="text-right font-medium px-3 py-3">{t.common.total}</th>
-                  <th className="text-right font-medium px-3 py-3">{t.orders.outstandingPayment}</th>
                   <th className="text-right font-medium px-5 py-3">{t.common.actions}</th>
                 </tr>
               </thead>
@@ -332,12 +339,19 @@ export const OrdersView: React.FC<Props> = ({ onOpenInvoices }) => {
                       label: t.orders.toggleSteps.ready,
                       icon: PackageCheck,
                       activeCls:
-                        'bg-[#B76E79] text-white dark:bg-[#D99AA7] dark:text-[#191719] border-[#B76E79] dark:border-[#D99AA7] shadow-2xs',
+                        'bg-[#C49355]/15 dark:bg-[#D8AC72]/20 text-[#9B6E34] dark:text-[#D8AC72] border-[#C49355]/60 dark:border-[#D8AC72]/60 shadow-2xs',
                     },
                     {
                       status: 'delivered',
                       label: t.orders.toggleSteps.delivered,
                       icon: Truck,
+                      activeCls:
+                        'bg-[#B76E79] text-white dark:bg-[#D99AA7] dark:text-[#191719] border-[#B76E79] dark:border-[#D99AA7] shadow-2xs',
+                    },
+                    {
+                      status: 'received',
+                      label: t.orders.toggleSteps.received,
+                      icon: CheckCircle2,
                       activeCls:
                         'bg-[#648B70] text-white dark:bg-[#7EA88B] dark:text-[#191719] border-[#648B70] dark:border-[#7EA88B] shadow-2xs',
                     },
@@ -348,7 +362,7 @@ export const OrdersView: React.FC<Props> = ({ onOpenInvoices }) => {
                         <div className="font-mono text-xs font-semibold text-[#30282B] dark:text-[#F5EFF1] whitespace-nowrap">
                           {ord.orderNumber}
                         </div>
-                        <div className="text-sm font-medium text-[#30282B] dark:text-[#F5EFF1] truncate max-w-[180px]">
+                        <div className="text-sm font-medium text-[#30282B] dark:text-[#F5EFF1] truncate max-w-[170px]">
                           {ord.customerName}
                         </div>
                       </td>
@@ -403,19 +417,19 @@ export const OrdersView: React.FC<Props> = ({ onOpenInvoices }) => {
                           </div>
                         )}
                       </td>
-                      <td className="px-3 py-3 text-right font-mono tabular-nums font-medium text-[#30282B] dark:text-[#F5EFF1] whitespace-nowrap">
-                        {formatIDR(ord.totalAmount)}
-                      </td>
                       <td className="px-3 py-3 text-right font-mono tabular-nums whitespace-nowrap">
-                        <span
-                          className={
+                        <div className="font-medium text-[#30282B] dark:text-[#F5EFF1]">
+                          {formatIDR(ord.totalAmount)}
+                        </div>
+                        <div
+                          className={`text-[11px] mt-0.5 ${
                             outstanding > 0
                               ? 'text-[#C49355] dark:text-[#D8AC72] font-semibold'
                               : 'text-[#648B70] dark:text-[#7EA88B]'
-                          }
+                          }`}
                         >
-                          {formatIDR(outstanding)}
-                        </span>
+                          {outstanding > 0 ? `${t.orders.outstandingPayment}: ${formatIDR(outstanding)}` : t.common.paid}
+                        </div>
                       </td>
                       <td className="px-5 py-3 text-right whitespace-nowrap">
                         <div className="inline-flex items-center gap-1">
@@ -508,7 +522,7 @@ export const OrdersView: React.FC<Props> = ({ onOpenInvoices }) => {
                   onChange={(e) => setEditing({ ...editing, status: e.target.value as OrderStatus })}
                   className={inputCls}
                 >
-                  {(['pending', 'in_production', 'ready', 'delivered', 'cancelled'] as OrderStatus[]).map((st) => (
+                  {(['pending', 'in_production', 'ready', 'delivered', 'received', 'cancelled'] as OrderStatus[]).map((st) => (
                     <option key={st} value={st}>{t.orders.statuses[st]}</option>
                   ))}
                 </select>

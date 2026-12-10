@@ -148,7 +148,7 @@ export const CalendarTodoView: React.FC<Props> = ({ onOpenOrders }) => {
     const deliveriesThisMonth = activeOrders.filter((o) =>
       (o.dueDate || o.orderDate || '').startsWith(monthPrefix)
     ).length;
-    const pendingDeliveries = activeOrders.filter((o) => o.status !== 'delivered').length;
+    const pendingDeliveries = activeOrders.filter((o) => o.status !== 'received').length;
     const openTasks = todos.filter((td) => !td.completed).length;
     return { deliveriesThisMonth, pendingDeliveries, openTasks };
   }, [activeOrders, todos, monthPrefix]);
@@ -162,7 +162,7 @@ export const CalendarTodoView: React.FC<Props> = ({ onOpenOrders }) => {
     for (const ord of activeOrders) {
       const date = ord.dueDate || ord.orderDate;
       if (!date) continue;
-      if (date >= todayISO || ord.status !== 'delivered') {
+      if (date >= todayISO || ord.status !== 'received') {
         entries.push({
           kind: 'order',
           date,
@@ -201,8 +201,15 @@ export const CalendarTodoView: React.FC<Props> = ({ onOpenOrders }) => {
     setSelectedDate(todayISO);
   };
 
-  const handleOrderStatusToggle = async (ord: Order, nextStatus: OrderStatus) => {
-    if (ord.status === 'cancelled' || ord.status === nextStatus) return;
+  const TOGGLE_CYCLE: OrderStatus[] = ['in_production', 'ready', 'delivered', 'received'];
+
+  const handleOrderStatusToggle = async (ord: Order, clickedStatus: OrderStatus) => {
+    if (ord.status === 'cancelled') return;
+    let nextStatus = clickedStatus;
+    if (ord.status === clickedStatus) {
+      const idx = TOGGLE_CYCLE.indexOf(clickedStatus);
+      nextStatus = TOGGLE_CYCLE[(idx + 1) % TOGGLE_CYCLE.length];
+    }
     await upsertRecord<Order>(
       'orders',
       {
@@ -283,12 +290,19 @@ export const CalendarTodoView: React.FC<Props> = ({ onOpenOrders }) => {
         label: t.orders.toggleSteps.ready,
         icon: PackageCheck,
         activeCls:
-          'bg-[#B76E79] text-white dark:bg-[#D99AA7] dark:text-[#191719] border-[#B76E79] dark:border-[#D99AA7] shadow-2xs',
+          'bg-[#C49355]/15 dark:bg-[#D8AC72]/20 text-[#9B6E34] dark:text-[#D8AC72] border-[#C49355]/60 dark:border-[#D8AC72]/60 shadow-2xs',
       },
       {
         status: 'delivered',
         label: t.orders.toggleSteps.delivered,
         icon: Truck,
+        activeCls:
+          'bg-[#B76E79] text-white dark:bg-[#D99AA7] dark:text-[#191719] border-[#B76E79] dark:border-[#D99AA7] shadow-2xs',
+      },
+      {
+        status: 'received',
+        label: t.orders.toggleSteps.received,
+        icon: CheckCircle2,
         activeCls:
           'bg-[#648B70] text-white dark:bg-[#7EA88B] dark:text-[#191719] border-[#648B70] dark:border-[#7EA88B] shadow-2xs',
       },
@@ -440,9 +454,9 @@ export const CalendarTodoView: React.FC<Props> = ({ onOpenOrders }) => {
                 for (const ord of dayOrders) {
                   const timePrefix = ord.dueTime ? `${ord.dueTime} ` : '';
                   const tone =
-                    ord.status === 'delivered'
+                    ord.status === 'received'
                       ? 'sage'
-                      : ord.status === 'ready'
+                      : ord.status === 'delivered' || ord.status === 'ready'
                       ? 'rose'
                       : 'amber';
                   previewChips.push({

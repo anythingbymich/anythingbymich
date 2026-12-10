@@ -120,7 +120,7 @@
         "orderDate": { "type": "string", "maxLength": 32 },
         "dueDate": { "type": "string", "maxLength": 32 },
         "dueTime": { "type": "string", "maxLength": 16 },
-        "status": { "type": "string", "enum": ["pending", "in_production", "ready", "delivered", "cancelled"] },
+        "status": { "type": "string", "enum": ["pending", "in_production", "ready", "delivered", "received", "cancelled"] },
         "items": { "type": "array" },
         "subtotal": { "type": "number" },
         "discount": { "type": "number" },

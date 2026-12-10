@@ -75,7 +75,7 @@ export const DashboardView: React.FC<Props> = ({ onNavigate }) => {
       lowStockIngredients,
       lowStockProducts,
       recentOrders,
-      activeOrdersCount: validOrders.filter((o) => o.status !== 'delivered').length,
+      activeOrdersCount: validOrders.filter((o) => o.status !== 'received').length,
       unpaidInvoicesCount: activeInvoices.filter((i) => i.status !== 'paid').length,
       cogsShare,
       expShare,

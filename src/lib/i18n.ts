@@ -240,7 +240,7 @@ export const TRANSLATIONS = {
     // Orders
     orders: {
       title: 'Orders',
-      subtitle: 'Track customer orders, delivery schedules, and quick 3-step status toggles',
+      subtitle: 'Track customer orders, delivery schedules, and quick 4-step status toggles',
       addOrder: 'New Order',
       editOrder: 'Edit Order',
       orderNumber: 'Order #',
@@ -261,13 +261,15 @@ export const TRANSLATIONS = {
       toggleSteps: {
         making: '1. Being Made',
         ready: '2. Ready to Ship',
-        delivered: '3. Delivered',
+        delivered: '3. Shipped',
+        received: '4. Received',
       },
       statuses: {
         pending: 'Pending',
         in_production: 'Being Made',
         ready: 'Ready to Ship',
-        delivered: 'Delivered',
+        delivered: 'Shipped',
+        received: 'Received',
         cancelled: 'Cancelled',
       } as Record<OrderStatus, string>,
     },
@@ -641,7 +643,7 @@ export const TRANSLATIONS = {
     // Orders
     orders: {
       title: 'Pesanan',
-      subtitle: 'Pantau pesanan pelanggan, jadwal kirim, serta toggle status cepat 3 tahap',
+      subtitle: 'Pantau pesanan pelanggan, jadwal kirim, serta toggle status cepat 4 tahap',
       addOrder: 'Pesanan Baru',
       editOrder: 'Ubah Pesanan',
       orderNumber: 'No. Pesanan',
@@ -663,12 +665,14 @@ export const TRANSLATIONS = {
         making: '1. Sedang Dibuat',
         ready: '2. Siap Dikirim',
         delivered: '3. Dikirim',
+        received: '4. Diterima',
       },
       statuses: {
         pending: 'Menunggu',
         in_production: 'Sedang Dibuat',
         ready: 'Siap Dikirim',
         delivered: 'Dikirim',
+        received: 'Diterima',
         cancelled: 'Dibatalkan',
       } as Record<OrderStatus, string>,
     },

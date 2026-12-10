@@ -1,6 +1,6 @@
 export type Language = 'en' | 'id';
 
-export type OrderStatus = 'pending' | 'in_production' | 'ready' | 'delivered' | 'cancelled';
+export type OrderStatus = 'pending' | 'in_production' | 'ready' | 'delivered' | 'received' | 'cancelled';
 export type InvoiceStatus = 'unpaid' | 'partial' | 'paid' | 'void';
 
 export type CollectionName =

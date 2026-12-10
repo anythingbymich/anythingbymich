@@ -1,14 +1,10 @@
 import React, { useMemo, useState } from 'react';
-import { Calculator, Copy, Edit2, Plus, Search, Trash2, X } from 'lucide-react';
+import { Copy, Edit2, Plus, Search, Trash2, X } from 'lucide-react';
 import { useWorkspace } from '../context/WorkspaceContext.tsx';
 import { formatIDR, formatNumber, roundDecimal, roundIDR } from '../lib/format.ts';
 import type { Recipe, RecipeItem } from '../types/index.ts';
 
-interface Props {
-  onOpenCalculator: (recipeId: string) => void;
-}
-
-export const RecipesView: React.FC<Props> = ({ onOpenCalculator }) => {
+export const RecipesView: React.FC = () => {
   const { t, recipes, ingredients, upsertRecord, deleteRecord } = useWorkspace();
   const [search, setSearch] = useState('');
   const [editing, setEditing] = useState<Partial<Recipe> | null>(null);
@@ -270,14 +266,6 @@ export const RecipesView: React.FC<Props> = ({ onOpenCalculator }) => {
                       {t.recipes.totalBatchCost}: {formatIDR(totals.totalBatch)}
                     </div>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => onOpenCalculator(recipe.id)}
-                    className="min-h-[40px] inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[#F5D6E3] dark:border-[#393236] bg-white dark:bg-[#211E20] text-xs font-semibold text-[#361E28] dark:text-[#F5EFF1] hover:bg-[#FFF7FA] dark:hover:bg-[#332D30] whitespace-nowrap transition-colors"
-                  >
-                    <Calculator className="w-3.5 h-3.5 text-[#D6407E] dark:text-[#D99AA7]" />
-                    {t.recipes.useInCalculator}
-                  </button>
                 </div>
               </div>
             );

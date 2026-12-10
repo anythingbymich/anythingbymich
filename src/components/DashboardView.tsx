@@ -2,7 +2,6 @@ import React, { useMemo } from 'react';
 import {
   AlertCircle,
   ArrowRight,
-  Calculator,
   CalendarDays,
   FilePlus2,
   Package,
@@ -251,7 +250,7 @@ export const DashboardView: React.FC<Props> = ({ onNavigate }) => {
       )}
 
       {/* Quick Actions Strip */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <button
           type="button"
           onClick={() => onNavigate('calendar')}
@@ -261,20 +260,6 @@ export const DashboardView: React.FC<Props> = ({ onNavigate }) => {
             <CalendarDays className="w-5 h-5 text-[#D6407E] dark:text-[#D99AA7] shrink-0" />
             <span className="text-sm font-semibold text-[#361E28] dark:text-[#F5EFF1]">
               {t.nav.calendar}
-            </span>
-          </div>
-          <ArrowRight className="w-4 h-4 text-[#7E5C6B] dark:text-[#B5A8AD]" />
-        </button>
-
-        <button
-          type="button"
-          onClick={() => onNavigate('cost_calculator')}
-          className="min-h-[52px] flex items-center justify-between px-4 py-3 rounded-xl bg-white dark:bg-[#292427] border border-[#F5D6E3] dark:border-[#393236] hover:border-[#F5A4C7] dark:hover:border-[#D99AA7] hover:bg-[#FFEFF5]/50 dark:hover:bg-[#332D30] text-left transition-colors shadow-2xs"
-        >
-          <div className="flex items-center gap-3">
-            <Calculator className="w-5 h-5 text-[#D6407E] dark:text-[#D99AA7] shrink-0" />
-            <span className="text-sm font-semibold text-[#361E28] dark:text-[#F5EFF1]">
-              {t.dashboard.openCalculator}
             </span>
           </div>
           <ArrowRight className="w-4 h-4 text-[#7E5C6B] dark:text-[#B5A8AD]" />

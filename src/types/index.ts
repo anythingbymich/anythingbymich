@@ -210,7 +210,6 @@ export type AppSection =
   | 'calendar'
   | 'recipes'
   | 'ingredients'
-  | 'cost_calculator'
   | 'products'
   | 'orders'
   | 'invoices'

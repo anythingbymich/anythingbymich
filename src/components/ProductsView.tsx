@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Edit2, Package, Plus, Search, Trash2, X } from 'lucide-react';
+import { Copy, Edit2, Package, Plus, Search, Trash2, X } from 'lucide-react';
 import { useWorkspace } from '../context/WorkspaceContext.tsx';
 import { formatIDR, formatNumber, roundDecimal, roundIDR } from '../lib/format.ts';
 import type { Product } from '../types/index.ts';
@@ -9,6 +9,7 @@ export const ProductsView: React.FC = () => {
   const [search, setSearch] = useState('');
   const [editing, setEditing] = useState<Partial<Product> | null>(null);
   const [isNew, setIsNew] = useState(false);
+  const [isDuplicating, setIsDuplicating] = useState(false);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -19,6 +20,7 @@ export const ProductsView: React.FC = () => {
 
   const openNew = () => {
     setIsNew(true);
+    setIsDuplicating(false);
     setEditing({
       sku: '',
       name: '',
@@ -35,7 +37,26 @@ export const ProductsView: React.FC = () => {
 
   const openEdit = (p: Product) => {
     setIsNew(false);
+    setIsDuplicating(false);
     setEditing({ ...p });
+  };
+
+  const openDuplicate = (p: Product) => {
+    setIsNew(true);
+    setIsDuplicating(true);
+    setEditing({
+      sku: p.sku ? `${p.sku}-COPY` : '',
+      name: `${p.name} ${t.products.copySuffix}`,
+      category: p.category || '',
+      recipeId: p.recipeId || '',
+      unit: p.unit || 'pcs',
+      unitCost: p.unitCost,
+      sellingPrice: p.sellingPrice,
+      stockQty: p.stockQty,
+      minStockQty: p.minStockQty ?? 5,
+      active: p.active,
+      imageUrl: p.imageUrl,
+    });
   };
 
   const handleSave = async (e: React.FormEvent) => {
@@ -170,7 +191,17 @@ export const ProductsView: React.FC = () => {
                   <div className="flex items-center justify-end gap-1 pt-2 border-t border-[#F5D6E3] dark:border-[#393236]">
                     <button
                       type="button"
+                      onClick={() => openDuplicate(prod)}
+                      title={t.products.duplicateProduct}
+                      aria-label={t.products.duplicateProduct}
+                      className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg text-[#7E5C6B] dark:text-[#B5A8AD] hover:text-[#D6407E] dark:hover:text-[#D99AA7] hover:bg-[#FFEFF5] dark:hover:bg-[#332D30]"
+                    >
+                      <Copy className="w-4 h-4" />
+                    </button>
+                    <button
+                      type="button"
                       onClick={() => openEdit(prod)}
+                      title={t.common.edit}
                       aria-label={t.common.edit}
                       className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg text-[#7E5C6B] dark:text-[#B5A8AD] hover:text-[#361E28] dark:hover:text-[#F5EFF1] hover:bg-[#FFF7FA] dark:hover:bg-[#332D30]"
                     >
@@ -179,6 +210,7 @@ export const ProductsView: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => deleteRecord('products', prod.id)}
+                      title={t.common.delete}
                       aria-label={t.common.delete}
                       className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg text-[#D9486E] dark:text-[#DF8790] hover:bg-[#FFEFF5] dark:hover:bg-[#332D30]"
                     >
@@ -200,7 +232,7 @@ export const ProductsView: React.FC = () => {
           >
             <div className="flex items-center justify-between">
               <h2 className="text-lg font-semibold text-[#361E28] dark:text-[#F5EFF1]">
-                {isNew ? t.products.addProduct : t.products.editProduct}
+                {isDuplicating ? t.products.duplicateProduct : isNew ? t.products.addProduct : t.products.editProduct}
               </h2>
               <button
                 type="button"

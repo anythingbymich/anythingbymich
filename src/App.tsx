@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import {
   BarChart3,
   BookOpen,
-  Calculator,
   CalendarDays,
   FileText,
   LayoutDashboard,
@@ -21,7 +20,6 @@ import {
 } from 'lucide-react';
 import { AuthScreen } from './components/AuthScreen.tsx';
 import { CalendarTodoView } from './components/CalendarTodoView.tsx';
-import { CostCalculatorView } from './components/CostCalculatorView.tsx';
 import { CustomersView } from './components/CustomersView.tsx';
 import { DashboardView } from './components/DashboardView.tsx';
 import { ErrorBoundary } from './components/ErrorBoundary.tsx';
@@ -55,7 +53,6 @@ const AppShell: React.FC = () => {
   } = useWorkspace();
 
   const [section, setSection] = useState<AppSection>('dashboard');
-  const [calcRecipeId, setCalcRecipeId] = useState<string | null>(null);
   const [moreSheetOpen, setMoreSheetOpen] = useState(false);
 
   if (!authReady) {
@@ -99,7 +96,6 @@ const AppShell: React.FC = () => {
     { id: 'invoices', label: t.nav.invoices, icon: FileText },
     { id: 'recipes', label: t.nav.recipes, icon: BookOpen },
     { id: 'ingredients', label: t.nav.ingredients, icon: Wheat },
-    { id: 'cost_calculator', label: t.nav.cost_calculator, icon: Calculator },
     { id: 'products', label: t.nav.products, icon: Package },
     { id: 'sales_reports', label: t.nav.sales_reports, icon: BarChart3 },
     { id: 'expenses', label: t.nav.expenses, icon: Receipt },
@@ -125,11 +121,6 @@ const AppShell: React.FC = () => {
   const navigateTo = (target: AppSection) => {
     setSection(target);
     setMoreSheetOpen(false);
-  };
-
-  const openCalculatorWithRecipe = (recipeId: string) => {
-    setCalcRecipeId(recipeId);
-    setSection('cost_calculator');
   };
 
   const activeNavLabel = navItems.find((n) => n.id === section)?.label || t.nav.dashboard;
@@ -273,8 +264,7 @@ const AppShell: React.FC = () => {
           {section === 'dashboard' && <DashboardView onNavigate={navigateTo} />}
           {section === 'calendar' && <CalendarTodoView onOpenOrders={() => navigateTo('orders')} />}
           {section === 'ingredients' && <IngredientsView />}
-          {section === 'recipes' && <RecipesView onOpenCalculator={openCalculatorWithRecipe} />}
-          {section === 'cost_calculator' && <CostCalculatorView initialRecipeId={calcRecipeId} />}
+          {section === 'recipes' && <RecipesView />}
           {section === 'products' && <ProductsView />}
           {section === 'customers' && <CustomersView />}
           {section === 'orders' && <OrdersView onOpenInvoices={() => navigateTo('invoices')} />}

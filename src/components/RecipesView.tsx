@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Calculator, Edit2, Plus, Search, Trash2, X } from 'lucide-react';
+import { Calculator, Copy, Edit2, Plus, Search, Trash2, X } from 'lucide-react';
 import { useWorkspace } from '../context/WorkspaceContext.tsx';
 import { formatIDR, formatNumber, roundDecimal, roundIDR } from '../lib/format.ts';
 import type { Recipe, RecipeItem } from '../types/index.ts';
@@ -13,6 +13,7 @@ export const RecipesView: React.FC<Props> = ({ onOpenCalculator }) => {
   const [search, setSearch] = useState('');
   const [editing, setEditing] = useState<Partial<Recipe> | null>(null);
   const [isNew, setIsNew] = useState(false);
+  const [isDuplicating, setIsDuplicating] = useState(false);
 
   const ingredientMap = useMemo(
     () => new Map(ingredients.map((i) => [i.id, i])),
@@ -52,6 +53,7 @@ export const RecipesView: React.FC<Props> = ({ onOpenCalculator }) => {
 
   const openNew = () => {
     setIsNew(true);
+    setIsDuplicating(false);
     setEditing({
       name: '',
       category: '',
@@ -67,7 +69,24 @@ export const RecipesView: React.FC<Props> = ({ onOpenCalculator }) => {
 
   const openEdit = (r: Recipe) => {
     setIsNew(false);
+    setIsDuplicating(false);
     setEditing({ ...r, items: resolveItems(r.items) });
+  };
+
+  const openDuplicate = (r: Recipe) => {
+    setIsNew(true);
+    setIsDuplicating(true);
+    setEditing({
+      name: `${r.name} ${t.recipes.copySuffix}`,
+      category: r.category || '',
+      yieldQty: r.yieldQty,
+      yieldUnit: r.yieldUnit,
+      packagingCost: r.packagingCost || 0,
+      laborCost: r.laborCost || 0,
+      overheadCost: r.overheadCost || 0,
+      notes: r.notes || '',
+      items: resolveItems(r.items).map((it) => ({ ...it })),
+    });
   };
 
   const addIngredientLine = () => {
@@ -199,7 +218,17 @@ export const RecipesView: React.FC<Props> = ({ onOpenCalculator }) => {
                     <div className="inline-flex items-center gap-1 shrink-0">
                       <button
                         type="button"
+                        onClick={() => openDuplicate(recipe)}
+                        title={t.recipes.duplicateRecipe}
+                        aria-label={t.recipes.duplicateRecipe}
+                        className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg text-[#7E5C6B] dark:text-[#B5A8AD] hover:text-[#D6407E] dark:hover:text-[#D99AA7] hover:bg-[#FFEFF5] dark:hover:bg-[#332D30]"
+                      >
+                        <Copy className="w-4 h-4" />
+                      </button>
+                      <button
+                        type="button"
                         onClick={() => openEdit(recipe)}
+                        title={t.common.edit}
                         aria-label={t.common.edit}
                         className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg text-[#7E5C6B] dark:text-[#B5A8AD] hover:text-[#361E28] dark:hover:text-[#F5EFF1] hover:bg-[#FFF7FA] dark:hover:bg-[#332D30]"
                       >
@@ -208,6 +237,7 @@ export const RecipesView: React.FC<Props> = ({ onOpenCalculator }) => {
                       <button
                         type="button"
                         onClick={() => deleteRecord('recipes', recipe.id)}
+                        title={t.common.delete}
                         aria-label={t.common.delete}
                         className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg text-[#D9486E] dark:text-[#DF8790] hover:bg-[#FFEFF5] dark:hover:bg-[#332D30]"
                       >
@@ -266,7 +296,7 @@ export const RecipesView: React.FC<Props> = ({ onOpenCalculator }) => {
           >
             <div className="flex items-center justify-between">
               <h2 className="text-lg font-semibold text-[#361E28] dark:text-[#F5EFF1]">
-                {isNew ? t.recipes.addRecipe : t.recipes.editRecipe}
+                {isDuplicating ? t.recipes.duplicateRecipe : isNew ? t.recipes.addRecipe : t.recipes.editRecipe}
               </h2>
               <button
                 type="button"

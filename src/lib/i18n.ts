@@ -180,6 +180,8 @@ export const TRANSLATIONS = {
       costPerUnit: 'Cost per Unit',
       emptyHint: 'Build a recipe from your ingredients to calculate exact production cost per batch.',
       useInCalculator: 'Open in Cost Calculator',
+      duplicateRecipe: 'Duplicate Recipe',
+      copySuffix: '(Copy)',
     },
 
     // Cost Calculator
@@ -586,6 +588,8 @@ export const TRANSLATIONS = {
       costPerUnit: 'HPP per Unit',
       emptyHint: 'Susun resep dari bahan baku untuk mengetahui modal produksi per batch secara presisi.',
       useInCalculator: 'Buka di Kalkulator Biaya',
+      duplicateRecipe: 'Duplikat Resep',
+      copySuffix: '(Salinan)',
     },
 
     // Cost Calculator

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   BarChart3,
   BookOpen,
@@ -28,11 +28,11 @@ import { IngredientsView } from './components/IngredientsView.tsx';
 import { InvoicesView } from './components/InvoicesView.tsx';
 import { OrdersView } from './components/OrdersView.tsx';
 import { ProductsView } from './components/ProductsView.tsx';
-import { PWAInstallButton } from './components/PWAInstallButton.tsx';
 import { RecipesView } from './components/RecipesView.tsx';
 import { SalesReportsView } from './components/SalesReportsView.tsx';
 import { SettingsView } from './components/SettingsView.tsx';
 import { useWorkspace, WorkspaceProvider } from './context/WorkspaceContext.tsx';
+import { formatDateDDMMYYYY, formatIDR, roundIDR, todayJakartaISO } from './lib/format.ts';
 import { isAuthorizedUser } from './lib/firebase.ts';
 import type { AppSection } from './types/index.ts';
 
@@ -49,11 +49,23 @@ const AppShell: React.FC = () => {
     isSyncing,
     syncQueue,
     syncPendingQueue,
+    orders,
     toast,
   } = useWorkspace();
 
   const [section, setSection] = useState<AppSection>('dashboard');
   const [moreSheetOpen, setMoreSheetOpen] = useState(false);
+
+  const todayIso = todayJakartaISO();
+  const todayRevenue = useMemo(
+    () =>
+      roundIDR(
+        orders
+          .filter((o) => o.status !== 'cancelled' && o.orderDate === todayIso)
+          .reduce((sum, o) => sum + (o.totalAmount || 0), 0)
+      ),
+    [orders, todayIso]
+  );
 
   if (!authReady) {
     return (
@@ -170,9 +182,16 @@ const AppShell: React.FC = () => {
           })}
         </nav>
 
-        <div className="p-4 border-t border-[#F5D6E3] dark:border-[#393236] text-xs text-[#7E5C6B] dark:text-[#B5A8AD] space-y-1">
-          <div className="truncate font-medium text-[#361E28] dark:text-[#F5EFF1]">{user.email}</div>
-          <div>IDR (Rp) · DD/MM/YYYY · WIB</div>
+        <div className="p-4 border-t border-[#F5D6E3] dark:border-[#393236] text-xs space-y-1">
+          <div className="font-mono font-semibold text-[#361E28] dark:text-[#F5EFF1]">
+            {formatDateDDMMYYYY(todayIso)}
+          </div>
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[#7E5C6B] dark:text-[#B5A8AD] truncate">{t.dashboard.todayRevenue}</span>
+            <span className="font-mono font-semibold tabular-nums text-[#D6407E] dark:text-[#D99AA7] whitespace-nowrap">
+              {formatIDR(todayRevenue)}
+            </span>
+          </div>
         </div>
       </aside>
 
@@ -200,8 +219,6 @@ const AppShell: React.FC = () => {
             </div>
 
             <div className="flex items-center gap-2 shrink-0">
-              <PWAInstallButton variant="compact" />
-
               {syncQueue.length > 0 && isOnline && (
                 <button
                   type="button"

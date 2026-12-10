@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { ArrowRight, Check, Lock, Moon, ShieldAlert, Sun, WifiOff } from 'lucide-react';
 import { useWorkspace } from '../context/WorkspaceContext.tsx';
-import { PWAInstallButton } from './PWAInstallButton.tsx';
 
 export const AuthScreen: React.FC = () => {
   const { lang, setLang, theme, toggleTheme, t, signIn, isOnline, authDeniedEmail } = useWorkspace();
@@ -30,7 +29,6 @@ export const AuthScreen: React.FC = () => {
           </span>
         </div>
         <div className="flex items-center gap-2.5 shrink-0">
-          <PWAInstallButton variant="compact" />
           <button
             type="button"
             onClick={toggleTheme}

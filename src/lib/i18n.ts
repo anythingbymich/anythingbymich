@@ -301,6 +301,8 @@ export const TRANSLATIONS = {
       pendingDeliveries: 'In Progress / Ready',
       openTasks: 'Open To-Dos',
       viewOrder: 'Open Orders',
+      nextStepTooltip: 'Click to switch to {next}',
+      orderMarkedReceived: 'Order marked as received & removed from To-Do.',
     },
 
     // Invoices
@@ -704,6 +706,8 @@ export const TRANSLATIONS = {
       pendingDeliveries: 'Diproses / Siap Kirim',
       openTasks: 'To-Do Belum Selesai',
       viewOrder: 'Buka Pesanan',
+      nextStepTooltip: 'Klik untuk ubah ke {next}',
+      orderMarkedReceived: 'Pesanan diterima & dihapus dari To-Do.',
     },
 
     // Invoices

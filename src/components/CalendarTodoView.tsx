@@ -74,7 +74,7 @@ function sortTimeValue(timeStr?: string): string {
 }
 
 export const CalendarTodoView: React.FC<Props> = ({ onOpenOrders }) => {
-  const { t, lang, orders, todos, customers, upsertRecord, deleteRecord } = useWorkspace();
+  const { t, lang, orders, todos, customers, upsertRecord, deleteRecord, showToast } = useWorkspace();
   const todayISO = todayJakartaISO();
 
   const [selectedDate, setSelectedDate] = useState<string>(todayISO);
@@ -100,11 +100,18 @@ export const CalendarTodoView: React.FC<Props> = ({ onOpenOrders }) => {
     [orders]
   );
 
+  // Orders already at stage 4 (received) are cleared from Calendar & To-Do;
+  // toggling them again in Orders brings them right back here.
+  const todoOrders = useMemo(
+    () => activeOrders.filter((o) => o.status !== 'received'),
+    [activeOrders]
+  );
+
   const monthPrefix = `${viewYearMonth.year}-${pad2(viewYearMonth.month + 1)}`;
 
   const ordersByDate = useMemo(() => {
     const map = new Map<string, Order[]>();
-    for (const ord of activeOrders) {
+    for (const ord of todoOrders) {
       const dateKey = ord.dueDate || ord.orderDate;
       if (!dateKey) continue;
       const list = map.get(dateKey) || [];
@@ -116,7 +123,7 @@ export const CalendarTodoView: React.FC<Props> = ({ onOpenOrders }) => {
       map.set(k, list);
     }
     return map;
-  }, [activeOrders]);
+  }, [todoOrders]);
 
   const todosByDate = useMemo(() => {
     const map = new Map<string, TodoItem[]>();
@@ -148,10 +155,10 @@ export const CalendarTodoView: React.FC<Props> = ({ onOpenOrders }) => {
     const deliveriesThisMonth = activeOrders.filter((o) =>
       (o.dueDate || o.orderDate || '').startsWith(monthPrefix)
     ).length;
-    const pendingDeliveries = activeOrders.filter((o) => o.status !== 'received').length;
+    const pendingDeliveries = todoOrders.length;
     const openTasks = todos.filter((td) => !td.completed).length;
     return { deliveriesThisMonth, pendingDeliveries, openTasks };
-  }, [activeOrders, todos, monthPrefix]);
+  }, [activeOrders, todoOrders, todos, monthPrefix]);
 
   const upcomingFeed = useMemo(() => {
     type FeedEntry =
@@ -159,17 +166,15 @@ export const CalendarTodoView: React.FC<Props> = ({ onOpenOrders }) => {
       | { kind: 'todo'; date: string; time: string; todo: TodoItem };
 
     const entries: FeedEntry[] = [];
-    for (const ord of activeOrders) {
+    for (const ord of todoOrders) {
       const date = ord.dueDate || ord.orderDate;
       if (!date) continue;
-      if (date >= todayISO || ord.status !== 'received') {
-        entries.push({
-          kind: 'order',
-          date,
-          time: sortTimeValue(ord.dueTime),
-          order: ord,
-        });
-      }
+      entries.push({
+        kind: 'order',
+        date,
+        time: sortTimeValue(ord.dueTime),
+        order: ord,
+      });
     }
     for (const td of todos) {
       if (!td.dueDate) continue;
@@ -188,7 +193,7 @@ export const CalendarTodoView: React.FC<Props> = ({ onOpenOrders }) => {
       return a.time.localeCompare(b.time);
     });
     return entries.slice(0, 12);
-  }, [activeOrders, todos, todayISO]);
+  }, [todoOrders, todos, todayISO]);
 
   const shiftMonth = (delta: number) => {
     const dt = new Date(Date.UTC(viewYearMonth.year, viewYearMonth.month + delta, 1));
@@ -201,15 +206,63 @@ export const CalendarTodoView: React.FC<Props> = ({ onOpenOrders }) => {
     setSelectedDate(todayISO);
   };
 
-  const TOGGLE_CYCLE: OrderStatus[] = ['in_production', 'ready', 'delivered', 'received'];
-
-  const handleOrderStatusToggle = async (ord: Order, clickedStatus: OrderStatus) => {
-    if (ord.status === 'cancelled') return;
-    let nextStatus = clickedStatus;
-    if (ord.status === clickedStatus) {
-      const idx = TOGGLE_CYCLE.indexOf(clickedStatus);
-      nextStatus = TOGGLE_CYCLE[(idx + 1) % TOGGLE_CYCLE.length];
+  const getNextStatus = (status: OrderStatus): OrderStatus => {
+    switch (status) {
+      case 'pending':
+        return 'in_production';
+      case 'in_production':
+        return 'ready';
+      case 'ready':
+        return 'delivered';
+      case 'delivered':
+        return 'received';
+      default:
+        return 'in_production';
     }
+  };
+
+  const getStepMeta = (status: OrderStatus): {
+    label: string;
+    icon: React.ComponentType<{ className?: string }>;
+    cls: string;
+  } => {
+    switch (status) {
+      case 'in_production':
+        return {
+          label: t.orders.toggleSteps.making,
+          icon: UtensilsCrossed,
+          cls: 'bg-[#F8EEF0] dark:bg-[#D99AA7]/20 text-[#B76E79] dark:text-[#D99AA7] border-[#D9A5AD] dark:border-[#D99AA7]/60 hover:bg-[#F2DFE4] dark:hover:bg-[#D99AA7]/30',
+        };
+      case 'ready':
+        return {
+          label: t.orders.toggleSteps.ready,
+          icon: PackageCheck,
+          cls: 'bg-[#C49355]/15 dark:bg-[#D8AC72]/20 text-[#9B6E34] dark:text-[#D8AC72] border-[#C49355]/60 dark:border-[#D8AC72]/60 hover:bg-[#C49355]/25 dark:hover:bg-[#D8AC72]/30',
+        };
+      case 'delivered':
+        return {
+          label: t.orders.toggleSteps.delivered,
+          icon: Truck,
+          cls: 'bg-[#B76E79] text-white dark:bg-[#D99AA7] dark:text-[#191719] border-[#B76E79] dark:border-[#D99AA7] hover:bg-[#A35E69] dark:hover:bg-[#C88896]',
+        };
+      case 'received':
+        return {
+          label: t.orders.toggleSteps.received,
+          icon: CheckCircle2,
+          cls: 'bg-[#648B70] text-white dark:bg-[#7EA88B] dark:text-[#191719] border-[#648B70] dark:hover:bg-[#6E997B]',
+        };
+      default:
+        return {
+          label: t.orders.statuses.pending,
+          icon: Clock,
+          cls: 'bg-[#FAF8F7] dark:bg-[#191719] text-[#82767A] dark:text-[#B5A8AD] border-[#EEE7E8] dark:border-[#393236] hover:bg-[#F8EEF0] dark:hover:bg-[#292427] hover:text-[#B76E79] dark:hover:text-[#D99AA7]',
+        };
+    }
+  };
+
+  const handleOrderStatusToggle = async (ord: Order) => {
+    if (ord.status === 'cancelled') return;
+    const nextStatus = getNextStatus(ord.status);
     await upsertRecord<Order>(
       'orders',
       {
@@ -218,6 +271,9 @@ export const CalendarTodoView: React.FC<Props> = ({ onOpenOrders }) => {
       },
       false
     );
+    if (nextStatus === 'received') {
+      showToast(t.calendar.orderMarkedReceived, 'success');
+    }
   };
 
   const handleToggleTodoCompleted = async (td: TodoItem) => {
@@ -272,69 +328,23 @@ export const CalendarTodoView: React.FC<Props> = ({ onOpenOrders }) => {
   };
 
   const renderOrderStatusToggle = (ord: Order) => {
-    const steps: Array<{
-      status: OrderStatus;
-      label: string;
-      icon: React.ComponentType<{ className?: string }>;
-      activeCls: string;
-    }> = [
-      {
-        status: 'in_production',
-        label: t.orders.toggleSteps.making,
-        icon: UtensilsCrossed,
-        activeCls:
-          'bg-[#F8EEF0] dark:bg-[#D99AA7]/20 text-[#B76E79] dark:text-[#D99AA7] border-[#D9A5AD] dark:border-[#D99AA7]/60 shadow-2xs',
-      },
-      {
-        status: 'ready',
-        label: t.orders.toggleSteps.ready,
-        icon: PackageCheck,
-        activeCls:
-          'bg-[#C49355]/15 dark:bg-[#D8AC72]/20 text-[#9B6E34] dark:text-[#D8AC72] border-[#C49355]/60 dark:border-[#D8AC72]/60 shadow-2xs',
-      },
-      {
-        status: 'delivered',
-        label: t.orders.toggleSteps.delivered,
-        icon: Truck,
-        activeCls:
-          'bg-[#B76E79] text-white dark:bg-[#D99AA7] dark:text-[#191719] border-[#B76E79] dark:border-[#D99AA7] shadow-2xs',
-      },
-      {
-        status: 'received',
-        label: t.orders.toggleSteps.received,
-        icon: CheckCircle2,
-        activeCls:
-          'bg-[#648B70] text-white dark:bg-[#7EA88B] dark:text-[#191719] border-[#648B70] dark:border-[#7EA88B] shadow-2xs',
-      },
-    ];
+    const current = getStepMeta(ord.status);
+    const next = getStepMeta(getNextStatus(ord.status));
+    const Icon = current.icon;
+    const tooltip = t.calendar.nextStepTooltip.replace('{next}', next.label);
 
     return (
-      <div
-        className="inline-flex flex-wrap items-center gap-1 p-1 rounded-xl bg-[#FAF8F7] dark:bg-[#191719] border border-[#EEE7E8] dark:border-[#393236]"
-        role="group"
-        aria-label={t.common.status}
+      <button
+        type="button"
+        onClick={() => handleOrderStatusToggle(ord)}
+        title={tooltip}
+        aria-label={`${ord.orderNumber}: ${current.label}. ${tooltip}`}
+        className={`min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold transition-all shadow-2xs whitespace-nowrap active:scale-[0.98] ${current.cls}`}
       >
-        {steps.map((step) => {
-          const Icon = step.icon;
-          const isActive = ord.status === step.status;
-          return (
-            <button
-              key={step.status}
-              type="button"
-              onClick={() => handleOrderStatusToggle(ord, step.status)}
-              aria-pressed={isActive}
-              className={`min-h-[32px] inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-[11px] font-semibold transition-colors whitespace-nowrap shrink-0 ${
-                isActive
-                  ? step.activeCls
-                  : 'border-transparent text-[#82767A] dark:text-[#B5A8AD] hover:text-[#30282B] dark:hover:text-[#F5EFF1] hover:bg-white dark:hover:bg-[#292427]'
-              }`}
-            >
-              <Icon className="w-3 h-3 shrink-0" />
-              <span>{step.label}</span>
-            </button>
-          );
-        })}
-      </div>
+        <Icon className="w-3.5 h-3.5 shrink-0" />
+        <span>{current.label}</span>
+        <ChevronRight className="w-3.5 h-3.5 opacity-75 shrink-0" />
+      </button>
     );
   };
 
@@ -615,7 +625,9 @@ export const CalendarTodoView: React.FC<Props> = ({ onOpenOrders }) => {
                               </div>
                             )}
 
-                            <div className="pt-1 overflow-x-auto">{renderOrderStatusToggle(ord)}</div>
+                            <div className="pt-1 flex items-center justify-between gap-2">
+                              {renderOrderStatusToggle(ord)}
+                            </div>
                           </div>
                         );
                       })}
@@ -761,7 +773,7 @@ export const CalendarTodoView: React.FC<Props> = ({ onOpenOrders }) => {
                       </div>
                     </div>
 
-                    <div className="overflow-x-auto shrink-0">{renderOrderStatusToggle(ord)}</div>
+                    <div className="shrink-0">{renderOrderStatusToggle(ord)}</div>
                   </div>
                 );
               }

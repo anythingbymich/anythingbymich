@@ -9,7 +9,7 @@ service cloud.firestore {
 
     // Connection health check endpoint for startup testConnection()
     match /test/connection {
-      allow get: if isSignedIn();
+      allow get: if isAllowedStudioAccount();
     }
 
     // Global hardened helper primitives
@@ -29,8 +29,16 @@ service cloud.firestore {
       return request.auth != null;
     }
 
+    function isAllowedStudioAccount() {
+      return isSignedIn()
+        && request.auth.token.email_verified == true
+        && 'email' in request.auth.token
+        && request.auth.token.email is string
+        && request.auth.token.email.lower() == 'anythingbymich@gmail.com';
+    }
+
     function isVerifiedUser() {
-      return isSignedIn() && request.auth.token.email_verified == true;
+      return isAllowedStudioAccount();
     }
 
     function isOwner(userId) {
@@ -173,7 +181,7 @@ service cloud.firestore {
       return data.keys().hasAll(['id', 'ownerId', 'orderNumber', 'customerName', 'orderDate', 'status', 'items', 'totalAmount', 'paidAmount', 'createdAt', 'updatedAt'])
         && data.keys().hasOnly([
           'id', 'ownerId', 'orderNumber', 'customerId', 'customerName',
-          'orderDate', 'dueDate', 'status', 'items', 'subtotal', 'discount',
+          'orderDate', 'dueDate', 'dueTime', 'status', 'items', 'subtotal', 'discount',
           'taxAmount', 'totalAmount', 'totalCost', 'paidAmount', 'notes',
           'invoiceId', 'clientMutationId', 'createdAt', 'updatedAt'
         ])
@@ -189,6 +197,7 @@ service cloud.firestore {
         && isNonNegNumber(data.paidAmount)
         && (!('customerId' in data) || isBoundedString(data.customerId, 0, 128))
         && (!('dueDate' in data) || isBoundedString(data.dueDate, 0, 32))
+        && (!('dueTime' in data) || isBoundedString(data.dueTime, 0, 16))
         && (!('subtotal' in data) || isNonNegNumber(data.subtotal))
         && (!('discount' in data) || isNonNegNumber(data.discount))
         && (!('taxAmount' in data) || isNonNegNumber(data.taxAmount))
@@ -250,6 +259,26 @@ service cloud.firestore {
         && isBoundedString(data.description, 1, 240)
         && isNonNegNumber(data.amount)
         && (!('paymentMethod' in data) || isBoundedString(data.paymentMethod, 0, 40))
+        && (!('notes' in data) || isBoundedString(data.notes, 0, 400))
+        && (!('clientMutationId' in data) || isBoundedString(data.clientMutationId, 0, 128))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTodoItem(data, userId, docId) {
+      return data.keys().hasAll(['id', 'ownerId', 'title', 'dueDate', 'completed', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'title', 'dueDate', 'dueTime', 'completed',
+          'orderId', 'notes', 'clientMutationId', 'createdAt', 'updatedAt'
+        ])
+        && data.id == docId
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && isBoundedString(data.title, 1, 200)
+        && isBoundedString(data.dueDate, 1, 32)
+        && data.completed is bool
+        && (!('dueTime' in data) || isBoundedString(data.dueTime, 0, 16))
+        && (!('orderId' in data) || isBoundedString(data.orderId, 0, 128))
         && (!('notes' in data) || isBoundedString(data.notes, 0, 400))
         && (!('clientMutationId' in data) || isBoundedString(data.clientMutationId, 0, 128))
         && data.createdAt is timestamp
@@ -384,7 +413,7 @@ service cloud.firestore {
           && incoming().updatedAt == request.time
           && (
             incoming().diff(existing()).affectedKeys().hasOnly([
-              'orderNumber', 'customerId', 'customerName', 'orderDate', 'dueDate',
+              'orderNumber', 'customerId', 'customerName', 'orderDate', 'dueDate', 'dueTime',
               'items', 'subtotal', 'discount', 'taxAmount', 'totalAmount', 'totalCost',
               'notes', 'invoiceId', 'clientMutationId', 'updatedAt'
             ]) ||
@@ -392,7 +421,7 @@ service cloud.firestore {
               'status', 'paidAmount', 'invoiceId', 'clientMutationId', 'updatedAt'
             ]) ||
             incoming().diff(existing()).affectedKeys().hasOnly([
-              'orderNumber', 'customerId', 'customerName', 'orderDate', 'dueDate',
+              'orderNumber', 'customerId', 'customerName', 'orderDate', 'dueDate', 'dueTime',
               'status', 'items', 'subtotal', 'discount', 'taxAmount', 'totalAmount',
               'totalCost', 'paidAmount', 'notes', 'invoiceId', 'clientMutationId', 'updatedAt'
             ])
@@ -450,6 +479,33 @@ service cloud.firestore {
             'notes', 'clientMutationId', 'updatedAt'
           ]);
         allow delete: if isValidId(userId) && isValidId(expenseId) && isOwner(userId);
+      }
+
+      match /todos/{todoId} {
+        allow get: if isValidId(userId) && isValidId(todoId) && isOwner(userId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(todoId)
+          && isOwner(userId)
+          && isValidTodoItem(incoming(), userId, todoId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(todoId)
+          && isOwner(userId)
+          && isValidTodoItem(incoming(), userId, todoId)
+          && incoming().id == existing().id
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'completed', 'clientMutationId', 'updatedAt'
+            ]) ||
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'dueDate', 'dueTime', 'completed', 'orderId', 'notes',
+              'clientMutationId', 'updatedAt'
+            ])
+          );
+        allow delete: if isValidId(userId) && isValidId(todoId) && isOwner(userId);
       }
     }
   }

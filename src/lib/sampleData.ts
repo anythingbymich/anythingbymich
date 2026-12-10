@@ -7,6 +7,7 @@ import type {
   Order,
   Product,
   Recipe,
+  TodoItem,
 } from '../types/index.ts';
 import { addDaysISO, todayJakartaISO } from './format.ts';
 
@@ -198,6 +199,7 @@ export function buildSampleWorkspaceData(ownerId: string, lang: Language) {
       customerName: 'Kopi Senja Kemang',
       orderDate: twoDaysAgo,
       dueDate: today,
+      dueTime: '09:30',
       status: 'delivered',
       items: [
         { productId: 'prod_sample_basque', name: products[0].name, quantity: 4, unit: products[0].unit, unitPrice: 345000, unitCost: 151880, lineTotal: 1380000, lineCost: 607520 },
@@ -220,6 +222,7 @@ export function buildSampleWorkspaceData(ownerId: string, lang: Language) {
       customerName: 'Clarissa Wijaya',
       orderDate: yesterday,
       dueDate: nextWeek,
+      dueTime: '14:00',
       status: 'in_production',
       items: [
         { productId: 'prod_sample_matcha', name: products[1].name, quantity: 10, unit: products[1].unit, unitPrice: 145000, unitCost: 61460, lineTotal: 1450000, lineCost: 614600 },
@@ -300,5 +303,27 @@ export function buildSampleWorkspaceData(ownerId: string, lang: Language) {
     },
   ];
 
-  return { ingredients, recipes, products, customers, orders, invoices, expenses };
+  const todos: TodoItem[] = [
+    {
+      id: 'todo_sample_1',
+      ownerId,
+      title: lang === 'id' ? 'Siapkan kotak & pita hampers pesanan Clarissa' : 'Prepare gift boxes & ribbons for Clarissa order',
+      dueDate: today,
+      dueTime: '15:00',
+      completed: false,
+      orderId: 'ord_sample_2',
+      notes: lang === 'id' ? 'Gunakan stiker thank you baru' : 'Include thank-you stickers',
+    },
+    {
+      id: 'todo_sample_2',
+      ownerId,
+      title: lang === 'id' ? 'Konfirmasi kurir instan pengiriman pukul 14:00 WIB' : 'Confirm instant courier pickup for 14:00 WIB delivery',
+      dueDate: nextWeek,
+      dueTime: '12:30',
+      completed: false,
+      orderId: 'ord_sample_2',
+    },
+  ];
+
+  return { ingredients, recipes, products, customers, orders, invoices, expenses, todos };
 }

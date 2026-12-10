@@ -18,6 +18,7 @@ import {
   db,
   googleAuthProvider,
   handleFirestoreError,
+  isAuthorizedUser,
   OperationType,
 } from '../lib/firebase.ts';
 import { getTranslations, type TranslationDict } from '../lib/i18n.ts';
@@ -47,6 +48,7 @@ import type {
   Product,
   Recipe,
   SyncQueueItem,
+  TodoItem,
   UserProfile,
 } from '../types/index.ts';
 
@@ -65,6 +67,7 @@ export interface ToastMessage {
 interface WorkspaceContextValue {
   authReady: boolean;
   user: User | null;
+  authDeniedEmail: string | null;
   lang: Language;
   setLang: (lang: Language) => void;
   theme: ThemeMode;
@@ -83,6 +86,7 @@ interface WorkspaceContextValue {
   orders: Order[];
   invoices: Invoice[];
   expenses: Expense[];
+  todos: TodoItem[];
   toast: ToastMessage | null;
   showToast: (text: string, tone?: 'success' | 'warning' | 'error') => void;
   signIn: () => Promise<void>;
@@ -183,6 +187,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   const [authReady, setAuthReady] = useState(false);
   const [user, setUser] = useState<User | null>(null);
+  const [authDeniedEmail, setAuthDeniedEmail] = useState<string | null>(null);
   const [loadingData, setLoadingData] = useState(false);
   const [isSyncing, setIsSyncing] = useState(false);
   const [syncQueue, setSyncQueue] = useState<SyncQueueItem[]>([]);
@@ -196,6 +201,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const [orders, setOrders] = useState<Order[]>([]);
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [expenses, setExpenses] = useState<Expense[]>([]);
+  const [todos, setTodos] = useState<TodoItem[]>([]);
 
   const syncLockRef = useRef(false);
   const t = getTranslations(lang);
@@ -216,7 +222,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       } catch {
         // ignore
       }
-      if (user && profile) {
+      if (user && isAuthorizedUser(user) && profile) {
         const updated: UserProfile = { ...profile, language: next };
         setProfile(updated);
         cacheProfile(user.uid, updated);
@@ -231,24 +237,53 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     [user, profile]
   );
 
-  // Auth listener
+  // Auth listener: strictly permit only verified anythingbymich@gmail.com Google account
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, (u) => {
-      setUser(u);
-      setAuthReady(true);
-      if (u) {
+      if (u && !isAuthorizedUser(u)) {
+        const rejectedEmail = u.email || 'unknown';
+        setUser(null);
+        setAuthDeniedEmail(rejectedEmail);
+        setProfile(null);
+        setIngredients([]);
+        setRecipes([]);
+        setProducts([]);
+        setCustomers([]);
+        setOrders([]);
+        setInvoices([]);
+        setExpenses([]);
+        setTodos([]);
+        setSyncQueue([]);
+        try {
+          localStorage.removeItem(LAST_UID_KEY);
+        } catch {
+          // ignore
+        }
+        setAuthReady(true);
+        signOut(auth).catch(() => {});
+        return;
+      }
+
+      if (u && isAuthorizedUser(u)) {
+        setAuthDeniedEmail(null);
+        setUser(u);
+        setAuthReady(true);
         try {
           localStorage.setItem(LAST_UID_KEY, u.uid);
         } catch {
           // ignore
         }
+        return;
       }
+
+      setUser(null);
+      setAuthReady(true);
     });
     return unsub;
   }, []);
 
   const hydrateFromCache = useCallback(async (uid: string) => {
-    const [p, ing, rec, prod, cust, ord, inv, exp, q] = await Promise.all([
+    const [p, ing, rec, prod, cust, ord, inv, exp, td, q] = await Promise.all([
       getCachedProfile(uid),
       getCachedCollectionRecords<Ingredient>(uid, 'ingredients'),
       getCachedCollectionRecords<Recipe>(uid, 'recipes'),
@@ -257,6 +292,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       getCachedCollectionRecords<Order>(uid, 'orders'),
       getCachedCollectionRecords<Invoice>(uid, 'invoices'),
       getCachedCollectionRecords<Expense>(uid, 'expenses'),
+      getCachedCollectionRecords<TodoItem>(uid, 'todos'),
       getSyncQueue(uid),
     ]);
     if (p) setProfile(p);
@@ -267,12 +303,13 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     setOrders(ord);
     setInvoices(inv);
     setExpenses(exp);
+    setTodos(td);
     setSyncQueue(q);
   }, []);
 
   // Process pending offline mutations safely without duplicates
   const syncPendingQueue = useCallback(async () => {
-    if (!user || !navigator.onLine || syncLockRef.current) return;
+    if (!user || !isAuthorizedUser(user) || !navigator.onLine || syncLockRef.current) return;
     syncLockRef.current = true;
     setIsSyncing(true);
     try {
@@ -348,15 +385,15 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   // Trigger sync automatically when connectivity returns
   useEffect(() => {
-    if (isOnline && user) {
+    if (isOnline && user && isAuthorizedUser(user)) {
       syncPendingQueue();
     }
   }, [isOnline, user, syncPendingQueue]);
 
-  // Subscribe to Firestore collections when authenticated
+  // Subscribe to Firestore collections when authenticated and authorized
   useEffect(() => {
     if (!authReady) return;
-    if (!user) {
+    if (!user || !isAuthorizedUser(user)) {
       setProfile(null);
       setIngredients([]);
       setRecipes([]);
@@ -365,6 +402,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       setOrders([]);
       setInvoices([]);
       setExpenses([]);
+      setTodos([]);
       setSyncQueue([]);
       return;
     }
@@ -468,6 +506,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     subscribeCol<Order>('orders', setOrders);
     subscribeCol<Invoice>('invoices', setInvoices);
     subscribeCol<Expense>('expenses', setExpenses);
+    subscribeCol<TodoItem>('todos', setTodos);
 
     return () => {
       cancelled = true;
@@ -476,8 +515,16 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   }, [authReady, user, hydrateFromCache, lang]);
 
   const signIn = useCallback(async () => {
+    setAuthDeniedEmail(null);
     try {
-      await signInWithPopup(auth, googleAuthProvider);
+      const cred = await signInWithPopup(auth, googleAuthProvider);
+      if (!isAuthorizedUser(cred.user)) {
+        const rejectedEmail = cred.user.email || 'unknown';
+        setUser(null);
+        setAuthDeniedEmail(rejectedEmail);
+        await signOut(auth).catch(() => {});
+        showToast(getTranslations(lang).auth.accessDeniedToast, 'error');
+      }
     } catch (err) {
       showToast(getTranslations(lang).auth.authError, 'error');
       throw err;
@@ -485,12 +532,13 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   }, [lang, showToast]);
 
   const signOutUser = useCallback(async () => {
+    setAuthDeniedEmail(null);
     await signOut(auth);
   }, []);
 
   const saveProfile = useCallback(
     async (updates: Partial<UserProfile>) => {
-      if (!user) return;
+      if (!user || !isAuthorizedUser(user)) return;
       const clientMutationId = generateRecordId('mut');
       const next: UserProfile = {
         ownerId: user.uid,
@@ -589,6 +637,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       else if (col === 'orders') apply(setOrders);
       else if (col === 'invoices') apply(setInvoices);
       else if (col === 'expenses') apply(setExpenses);
+      else if (col === 'todos') apply(setTodos);
     },
     []
   );
@@ -599,7 +648,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       record: Omit<T, 'ownerId'> & { id?: string },
       isNew: boolean
     ): Promise<T> => {
-      if (!user) throw new Error('Not authenticated');
+      if (!user || !isAuthorizedUser(user)) throw new Error('Unauthorized account');
       const prefix = col.slice(0, 3);
       const id = record.id && record.id.trim() ? record.id : generateRecordId(prefix);
       const clientMutationId = generateRecordId('mut');
@@ -682,7 +731,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   const deleteRecord = useCallback(
     async (col: CollectionName, id: string) => {
-      if (!user) return;
+      if (!user || !isAuthorizedUser(user)) return;
       const clientMutationId = generateRecordId('mut');
       updateLocalState(col, { id }, true);
       await deleteCachedRecord(user.uid, col, id);
@@ -731,7 +780,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   const discardQueueItem = useCallback(
     async (queueId: string) => {
-      if (!user) return;
+      if (!user || !isAuthorizedUser(user)) return;
       await removeSyncQueueItem(queueId);
       setSyncQueue(await getSyncQueue(user.uid));
     },
@@ -739,7 +788,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   );
 
   const loadSampleData = useCallback(async () => {
-    if (!user) return;
+    if (!user || !isAuthorizedUser(user)) return;
     const sample = buildSampleWorkspaceData(user.uid, lang);
     const existingIds = new Set([
       ...ingredients.map((i) => i.id),
@@ -749,6 +798,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       ...orders.map((o) => o.id),
       ...invoices.map((iv) => iv.id),
       ...expenses.map((e) => e.id),
+      ...todos.map((td) => td.id),
     ]);
 
     for (const item of sample.ingredients) {
@@ -772,14 +822,18 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     for (const item of sample.expenses) {
       await upsertRecord<Expense>('expenses', item, !existingIds.has(item.id));
     }
+    for (const item of sample.todos) {
+      await upsertRecord<TodoItem>('todos', item, !existingIds.has(item.id));
+    }
     showToast(getTranslations(lang).common.sampleLoaded, 'success');
-  }, [user, lang, ingredients, recipes, products, customers, orders, invoices, expenses, upsertRecord, showToast]);
+  }, [user, lang, ingredients, recipes, products, customers, orders, invoices, expenses, todos, upsertRecord, showToast]);
 
   return (
     <WorkspaceContext.Provider
       value={{
         authReady,
         user,
+        authDeniedEmail,
         lang,
         setLang,
         theme,
@@ -798,6 +852,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         orders,
         invoices,
         expenses,
+        todos,
         toast,
         showToast,
         signIn,

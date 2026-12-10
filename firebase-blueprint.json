@@ -119,6 +119,7 @@
         "customerName": { "type": "string", "minLength": 1, "maxLength": 140 },
         "orderDate": { "type": "string", "maxLength": 32 },
         "dueDate": { "type": "string", "maxLength": 32 },
+        "dueTime": { "type": "string", "maxLength": 16 },
         "status": { "type": "string", "enum": ["pending", "in_production", "ready", "delivered", "cancelled"] },
         "items": { "type": "array" },
         "subtotal": { "type": "number" },
@@ -182,6 +183,25 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["id", "ownerId", "date", "category", "description", "amount", "createdAt", "updatedAt"]
+    },
+    "TodoItem": {
+      "title": "TodoItem",
+      "description": "Scheduled studio preparation or delivery checklist item with date and time.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "dueDate": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "dueTime": { "type": "string", "maxLength": 16 },
+        "completed": { "type": "boolean" },
+        "orderId": { "type": "string", "maxLength": 128 },
+        "notes": { "type": "string", "maxLength": 400 },
+        "clientMutationId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "title", "dueDate", "completed", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -216,6 +236,10 @@
     "/users/{userId}/expenses/{expenseId}": {
       "schema": { "$ref": "#/entities/Expense" },
       "description": "Workspace operating expenses."
+    },
+    "/users/{userId}/todos/{todoId}": {
+      "schema": { "$ref": "#/entities/TodoItem" },
+      "description": "Workspace calendar to-do and delivery checklist items."
     }
   }
 }

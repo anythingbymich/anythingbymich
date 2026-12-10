@@ -3,6 +3,7 @@ import {
   AlertCircle,
   ArrowRight,
   Calculator,
+  CalendarDays,
   FilePlus2,
   Package,
   Plus,
@@ -250,7 +251,21 @@ export const DashboardView: React.FC<Props> = ({ onNavigate }) => {
       )}
 
       {/* Quick Actions Strip */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <button
+          type="button"
+          onClick={() => onNavigate('calendar')}
+          className="min-h-[52px] flex items-center justify-between px-4 py-3 rounded-xl bg-white dark:bg-[#292427] border border-[#EEE7E8] dark:border-[#393236] hover:border-[#D9A5AD] dark:hover:border-[#D99AA7] hover:bg-[#F8EEF0]/50 dark:hover:bg-[#332D30] text-left transition-colors shadow-2xs"
+        >
+          <div className="flex items-center gap-3">
+            <CalendarDays className="w-5 h-5 text-[#B76E79] dark:text-[#D99AA7] shrink-0" />
+            <span className="text-sm font-semibold text-[#30282B] dark:text-[#F5EFF1]">
+              {t.nav.calendar}
+            </span>
+          </div>
+          <ArrowRight className="w-4 h-4 text-[#82767A] dark:text-[#B5A8AD]" />
+        </button>
+
         <button
           type="button"
           onClick={() => onNavigate('cost_calculator')}
@@ -335,7 +350,8 @@ export const DashboardView: React.FC<Props> = ({ onNavigate }) => {
                         {ord.customerName}
                       </td>
                       <td className="px-3 py-3 font-mono text-xs text-[#82767A] dark:text-[#B5A8AD] whitespace-nowrap">
-                        {formatDateDDMMYYYY(ord.orderDate)}
+                        {formatDateDDMMYYYY(ord.dueDate || ord.orderDate)}
+                        {ord.dueTime ? ` · ${ord.dueTime}` : ''}
                       </td>
                       <td className="px-3 py-3 text-xs text-[#82767A] dark:text-[#B5A8AD] whitespace-nowrap">
                         {t.orders.statuses[ord.status] || ord.status}

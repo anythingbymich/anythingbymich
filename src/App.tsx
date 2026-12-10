@@ -3,6 +3,7 @@ import {
   BarChart3,
   BookOpen,
   Calculator,
+  CalendarDays,
   FileText,
   LayoutDashboard,
   Menu,
@@ -19,6 +20,7 @@ import {
   X,
 } from 'lucide-react';
 import { AuthScreen } from './components/AuthScreen.tsx';
+import { CalendarTodoView } from './components/CalendarTodoView.tsx';
 import { CostCalculatorView } from './components/CostCalculatorView.tsx';
 import { CustomersView } from './components/CustomersView.tsx';
 import { DashboardView } from './components/DashboardView.tsx';
@@ -33,6 +35,7 @@ import { RecipesView } from './components/RecipesView.tsx';
 import { SalesReportsView } from './components/SalesReportsView.tsx';
 import { SettingsView } from './components/SettingsView.tsx';
 import { useWorkspace, WorkspaceProvider } from './context/WorkspaceContext.tsx';
+import { isAuthorizedUser } from './lib/firebase.ts';
 import type { AppSection } from './types/index.ts';
 
 const AppShell: React.FC = () => {
@@ -63,8 +66,26 @@ const AppShell: React.FC = () => {
     );
   }
 
-  if (!user) {
-    return <AuthScreen />;
+  if (!user || !isAuthorizedUser(user)) {
+    return (
+      <>
+        <AuthScreen />
+        {toast && (
+          <div
+            role="status"
+            className={`fixed bottom-6 right-4 z-50 max-w-sm px-4 py-3 rounded-xl text-xs font-medium shadow-md border ${
+              toast.tone === 'error'
+                ? 'bg-[#C76D76] text-white border-[#C76D76]'
+                : toast.tone === 'warning'
+                ? 'bg-white dark:bg-[#292427] text-[#C49355] dark:text-[#D8AC72] border-[#C49355]/40'
+                : 'bg-[#30282B] dark:bg-[#292427] text-[#F5EFF1] border-[#393236]'
+            }`}
+          >
+            {toast.text}
+          </div>
+        )}
+      </>
+    );
   }
 
   const navItems: Array<{
@@ -73,6 +94,7 @@ const AppShell: React.FC = () => {
     icon: React.ComponentType<{ className?: string }>;
   }> = [
     { id: 'dashboard', label: t.nav.dashboard, icon: LayoutDashboard },
+    { id: 'calendar', label: t.nav.calendar, icon: CalendarDays },
     { id: 'orders', label: t.nav.orders, icon: ShoppingBag },
     { id: 'invoices', label: t.nav.invoices, icon: FileText },
     { id: 'recipes', label: t.nav.recipes, icon: BookOpen },
@@ -91,9 +113,9 @@ const AppShell: React.FC = () => {
     icon: React.ComponentType<{ className?: string }>;
   }> = [
     { id: 'dashboard', label: t.nav.dashboard, icon: LayoutDashboard },
+    { id: 'calendar', label: t.nav.calendar, icon: CalendarDays },
     { id: 'orders', label: t.nav.orders, icon: ShoppingBag },
     { id: 'invoices', label: t.nav.invoices, icon: FileText },
-    { id: 'cost_calculator', label: t.nav.cost_calculator, icon: Calculator },
   ];
 
   const secondaryMobileItems = navItems.filter(
@@ -249,6 +271,7 @@ const AppShell: React.FC = () => {
         {/* Active Workspace Viewport */}
         <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 py-6 pb-24 lg:pb-10">
           {section === 'dashboard' && <DashboardView onNavigate={navigateTo} />}
+          {section === 'calendar' && <CalendarTodoView onOpenOrders={() => navigateTo('orders')} />}
           {section === 'ingredients' && <IngredientsView />}
           {section === 'recipes' && <RecipesView onOpenCalculator={openCalculatorWithRecipe} />}
           {section === 'cost_calculator' && <CostCalculatorView initialRecipeId={calcRecipeId} />}

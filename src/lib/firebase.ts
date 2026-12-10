@@ -1,5 +1,5 @@
 import { initializeApp } from 'firebase/app';
-import { getAuth, GoogleAuthProvider } from 'firebase/auth';
+import { getAuth, GoogleAuthProvider, type User } from 'firebase/auth';
 import {
   initializeFirestore,
   persistentLocalCache,
@@ -8,6 +8,8 @@ import {
   getDocFromServer,
 } from 'firebase/firestore';
 import firebaseConfig from '../../firebase-applet-config.json';
+
+export const ALLOWED_GOOGLE_EMAIL = 'anythingbymich@gmail.com';
 
 const app = initializeApp(firebaseConfig);
 
@@ -23,6 +25,20 @@ export const db = initializeFirestore(
 
 export const auth = getAuth(app);
 export const googleAuthProvider = new GoogleAuthProvider();
+googleAuthProvider.setCustomParameters({
+  prompt: 'select_account',
+  login_hint: ALLOWED_GOOGLE_EMAIL,
+});
+
+export function isAuthorizedUser(user: User | null | undefined): boolean {
+  if (!user) return false;
+  const normalizedEmail = (user.email || '').trim().toLowerCase();
+  if (normalizedEmail !== ALLOWED_GOOGLE_EMAIL) return false;
+  if (!user.emailVerified) return false;
+  const hasGoogleProvider =
+    user.providerData?.some((provider) => provider.providerId === 'google.com') ?? false;
+  return hasGoogleProvider;
+}
 
 export enum OperationType {
   CREATE = 'create',

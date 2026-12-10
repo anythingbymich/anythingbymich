@@ -10,7 +10,8 @@ export type CollectionName =
   | 'customers'
   | 'orders'
   | 'invoices'
-  | 'expenses';
+  | 'expenses'
+  | 'todos';
 
 export interface UserProfile {
   ownerId: string;
@@ -122,6 +123,7 @@ export interface Order {
   customerName: string;
   orderDate: string; // YYYY-MM-DD in Asia/Jakarta
   dueDate?: string;  // YYYY-MM-DD in Asia/Jakarta
+  dueTime?: string;  // HH:mm in Asia/Jakarta (WIB)
   status: OrderStatus;
   items: OrderLineItem[];
   subtotal?: number;
@@ -175,6 +177,20 @@ export interface Expense {
   updatedAtMs?: number;
 }
 
+export interface TodoItem {
+  id: string;
+  ownerId: string;
+  title: string;
+  dueDate: string; // YYYY-MM-DD in Asia/Jakarta
+  dueTime?: string; // HH:mm in Asia/Jakarta (WIB)
+  completed: boolean;
+  orderId?: string;
+  notes?: string;
+  clientMutationId?: string;
+  createdAtMs?: number;
+  updatedAtMs?: number;
+}
+
 export interface SyncQueueItem {
   queueId: string;
   userId: string;
@@ -191,6 +207,7 @@ export interface SyncQueueItem {
 
 export type AppSection =
   | 'dashboard'
+  | 'calendar'
   | 'recipes'
   | 'ingredients'
   | 'cost_calculator'

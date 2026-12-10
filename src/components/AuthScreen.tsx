@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
-import { ArrowRight, Check, Moon, Sun, WifiOff } from 'lucide-react';
+import { ArrowRight, Check, Lock, Moon, ShieldAlert, Sun, WifiOff } from 'lucide-react';
 import { useWorkspace } from '../context/WorkspaceContext.tsx';
 import { PWAInstallButton } from './PWAInstallButton.tsx';
 
 export const AuthScreen: React.FC = () => {
-  const { lang, setLang, theme, toggleTheme, t, signIn, isOnline } = useWorkspace();
+  const { lang, setLang, theme, toggleTheme, t, signIn, isOnline, authDeniedEmail } = useWorkspace();
   const [submitting, setSubmitting] = useState(false);
 
   const handleSignIn = async () => {
@@ -87,6 +87,23 @@ export const AuthScreen: React.FC = () => {
               ))}
             </ul>
 
+            {authDeniedEmail && (
+              <div
+                role="alert"
+                className="flex items-start gap-3 p-4 rounded-xl border border-[#C76D76]/40 dark:border-[#DF8790]/40 bg-[#F8EEF0] dark:bg-[#292427] text-[#30282B] dark:text-[#F5EFF1] shadow-2xs"
+              >
+                <ShieldAlert className="w-5 h-5 text-[#C76D76] dark:text-[#DF8790] shrink-0 mt-0.5" />
+                <div className="space-y-1 text-xs leading-relaxed">
+                  <p className="font-semibold text-[#C76D76] dark:text-[#DF8790]">
+                    {t.auth.accessDeniedTitle}
+                  </p>
+                  <p className="text-[#30282B] dark:text-[#F5EFF1]">
+                    {t.auth.accessDeniedMessage.replace('{email}', authDeniedEmail)}
+                  </p>
+                </div>
+              </div>
+            )}
+
             {!isOnline && (
               <div className="flex items-start gap-2.5 p-3.5 rounded-xl border border-[#EEE7E8] dark:border-[#393236] bg-white dark:bg-[#292427] text-[#C49355] dark:text-[#D8AC72] text-xs leading-relaxed shadow-2xs">
                 <WifiOff className="w-4 h-4 shrink-0 mt-0.5" />
@@ -94,7 +111,7 @@ export const AuthScreen: React.FC = () => {
               </div>
             )}
 
-            <div className="pt-2">
+            <div className="pt-2 space-y-2.5">
               <button
                 type="button"
                 disabled={submitting || !isOnline}
@@ -104,6 +121,10 @@ export const AuthScreen: React.FC = () => {
                 <span>{submitting ? t.auth.signingIn : t.auth.continueWithGoogle}</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
+              <div className="flex items-center gap-1.5 text-xs text-[#82767A] dark:text-[#B5A8AD]">
+                <Lock className="w-3.5 h-3.5 text-[#B76E79] dark:text-[#D99AA7] shrink-0" />
+                <span>{t.auth.restrictedBadge}</span>
+              </div>
             </div>
           </div>
 

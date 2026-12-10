@@ -1,5 +1,17 @@
 import React, { useMemo, useState } from 'react';
-import { Edit2, FileText, Lock, Plus, Search, Trash2, X } from 'lucide-react';
+import {
+  Clock,
+  Edit2,
+  FileText,
+  Lock,
+  PackageCheck,
+  Plus,
+  Search,
+  Trash2,
+  Truck,
+  UtensilsCrossed,
+  X,
+} from 'lucide-react';
 import { useWorkspace } from '../context/WorkspaceContext.tsx';
 import {
   addDaysISO,
@@ -58,6 +70,7 @@ export const OrdersView: React.FC<Props> = ({ onOpenInvoices }) => {
       customerName: '',
       orderDate: today,
       dueDate: addDaysISO(today, 3),
+      dueTime: '10:00',
       status: 'pending',
       items: [],
       subtotal: 0,
@@ -146,6 +159,7 @@ export const OrdersView: React.FC<Props> = ({ onOpenInvoices }) => {
         customerName: editing.customerName.trim(),
         orderDate: editing.orderDate || todayJakartaISO(),
         dueDate: editing.dueDate || '',
+        dueTime: (editing.dueTime || '').trim(),
         status: (editing.status || 'pending') as OrderStatus,
         items,
         subtotal: totals.subtotal,
@@ -160,6 +174,18 @@ export const OrdersView: React.FC<Props> = ({ onOpenInvoices }) => {
       isNew
     );
     setEditing(null);
+  };
+
+  const handleQuickStatusToggle = async (ord: Order, nextStatus: OrderStatus) => {
+    if (ord.status === 'cancelled' || ord.status === nextStatus) return;
+    await upsertRecord<Order>(
+      'orders',
+      {
+        ...ord,
+        status: nextStatus,
+      },
+      false
+    );
   };
 
   const handleGenerateInvoice = async (ord: Order) => {
@@ -277,8 +303,7 @@ export const OrdersView: React.FC<Props> = ({ onOpenInvoices }) => {
               <thead className="bg-[#FAF8F7] dark:bg-[#211E20] text-xs text-[#82767A] dark:text-[#B5A8AD] border-b border-[#EEE7E8] dark:border-[#393236]">
                 <tr>
                   <th className="text-left font-medium px-5 py-3">{t.orders.orderNumber}</th>
-                  <th className="text-left font-medium px-3 py-3">{t.orders.customer}</th>
-                  <th className="text-left font-medium px-3 py-3">{t.common.date}</th>
+                  <th className="text-left font-medium px-3 py-3">{t.orders.dueDate}</th>
                   <th className="text-left font-medium px-3 py-3">{t.common.status}</th>
                   <th className="text-right font-medium px-3 py-3">{t.common.total}</th>
                   <th className="text-right font-medium px-3 py-3">{t.orders.outstandingPayment}</th>
@@ -289,25 +314,94 @@ export const OrdersView: React.FC<Props> = ({ onOpenInvoices }) => {
                 {filtered.map((ord) => {
                   const outstanding = Math.max(0, (ord.totalAmount || 0) - (ord.paidAmount || 0));
                   const isLocked = ord.status === 'cancelled';
-                  const statusTone =
-                    ord.status === 'delivered'
-                      ? 'text-[#648B70] dark:text-[#7EA88B]'
-                      : ord.status === 'cancelled'
-                      ? 'text-[#C76D76] dark:text-[#DF8790]'
-                      : ord.status === 'ready'
-                      ? 'text-[#B76E79] dark:text-[#D99AA7]'
-                      : 'text-[#82767A] dark:text-[#B5A8AD]';
+                  const toggleSteps: Array<{
+                    status: OrderStatus;
+                    label: string;
+                    icon: React.ComponentType<{ className?: string }>;
+                    activeCls: string;
+                  }> = [
+                    {
+                      status: 'in_production',
+                      label: t.orders.toggleSteps.making,
+                      icon: UtensilsCrossed,
+                      activeCls:
+                        'bg-[#F8EEF0] dark:bg-[#D99AA7]/20 text-[#B76E79] dark:text-[#D99AA7] border-[#D9A5AD] dark:border-[#D99AA7]/60 shadow-2xs',
+                    },
+                    {
+                      status: 'ready',
+                      label: t.orders.toggleSteps.ready,
+                      icon: PackageCheck,
+                      activeCls:
+                        'bg-[#B76E79] text-white dark:bg-[#D99AA7] dark:text-[#191719] border-[#B76E79] dark:border-[#D99AA7] shadow-2xs',
+                    },
+                    {
+                      status: 'delivered',
+                      label: t.orders.toggleSteps.delivered,
+                      icon: Truck,
+                      activeCls:
+                        'bg-[#648B70] text-white dark:bg-[#7EA88B] dark:text-[#191719] border-[#648B70] dark:border-[#7EA88B] shadow-2xs',
+                    },
+                  ];
                   return (
                     <tr key={ord.id} className="hover:bg-[#F8EEF0]/70 dark:hover:bg-[#D99AA7]/10 transition-colors">
-                      <td className="px-5 py-3 font-mono text-xs font-semibold text-[#30282B] dark:text-[#F5EFF1] whitespace-nowrap">
-                        {ord.orderNumber}
+                      <td className="px-5 py-3">
+                        <div className="font-mono text-xs font-semibold text-[#30282B] dark:text-[#F5EFF1] whitespace-nowrap">
+                          {ord.orderNumber}
+                        </div>
+                        <div className="text-sm font-medium text-[#30282B] dark:text-[#F5EFF1] truncate max-w-[180px]">
+                          {ord.customerName}
+                        </div>
                       </td>
-                      <td className="px-3 py-3 text-[#30282B] dark:text-[#F5EFF1] font-medium">{ord.customerName}</td>
-                      <td className="px-3 py-3 font-mono text-xs text-[#82767A] dark:text-[#B5A8AD] whitespace-nowrap">
-                        {formatDateDDMMYYYY(ord.orderDate)}
+                      <td className="px-3 py-3 whitespace-nowrap">
+                        <div className="font-mono text-xs font-medium text-[#30282B] dark:text-[#F5EFF1]">
+                          {ord.dueDate ? formatDateDDMMYYYY(ord.dueDate) : formatDateDDMMYYYY(ord.orderDate)}
+                        </div>
+                        <div className="inline-flex items-center gap-1 font-mono text-[11px] text-[#82767A] dark:text-[#B5A8AD] mt-0.5">
+                          <Clock className="w-3 h-3 text-[#B76E79] dark:text-[#D99AA7]" />
+                          <span>{ord.dueTime ? `${ord.dueTime} WIB` : t.calendar.timeNotSet}</span>
+                        </div>
                       </td>
-                      <td className={`px-3 py-3 text-xs font-medium whitespace-nowrap ${statusTone}`}>
-                        {t.orders.statuses[ord.status] || ord.status}
+                      <td className="px-3 py-3 whitespace-nowrap">
+                        {isLocked ? (
+                          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#C76D76] dark:text-[#DF8790]">
+                            <Lock className="w-3.5 h-3.5" />
+                            <span>{t.orders.statuses.cancelled}</span>
+                          </span>
+                        ) : (
+                          <div className="space-y-1">
+                            <div
+                              className="inline-flex items-center gap-1 p-1 rounded-xl bg-[#FAF8F7] dark:bg-[#191719] border border-[#EEE7E8] dark:border-[#393236]"
+                              role="group"
+                              aria-label={`${ord.orderNumber} ${t.common.status}`}
+                            >
+                              {toggleSteps.map((step) => {
+                                const Icon = step.icon;
+                                const isActive = ord.status === step.status;
+                                return (
+                                  <button
+                                    key={step.status}
+                                    type="button"
+                                    onClick={() => handleQuickStatusToggle(ord, step.status)}
+                                    aria-pressed={isActive}
+                                    className={`min-h-[34px] inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-[11px] font-semibold transition-colors whitespace-nowrap shrink-0 ${
+                                      isActive
+                                        ? step.activeCls
+                                        : 'border-transparent text-[#82767A] dark:text-[#B5A8AD] hover:text-[#30282B] dark:hover:text-[#F5EFF1] hover:bg-white dark:hover:bg-[#292427]'
+                                    }`}
+                                  >
+                                    <Icon className="w-3 h-3 shrink-0" />
+                                    <span>{step.label}</span>
+                                  </button>
+                                );
+                              })}
+                            </div>
+                            {ord.status === 'pending' && (
+                              <div className="text-[11px] text-[#82767A] dark:text-[#B5A8AD] px-1">
+                                {t.orders.statuses.pending}
+                              </div>
+                            )}
+                          </div>
+                        )}
                       </td>
                       <td className="px-3 py-3 text-right font-mono tabular-nums font-medium text-[#30282B] dark:text-[#F5EFF1] whitespace-nowrap">
                         {formatIDR(ord.totalAmount)}
@@ -453,29 +547,43 @@ export const OrdersView: React.FC<Props> = ({ onOpenInvoices }) => {
                 </div>
               </div>
 
-              <div>
-                <label className="block text-xs font-medium text-[#30282B] dark:text-[#F5EFF1] mb-1">
-                  {t.orders.orderDate}
-                </label>
-                <input
-                  type="date"
-                  required
-                  value={editing.orderDate || ''}
-                  onChange={(e) => setEditing({ ...editing, orderDate: e.target.value })}
-                  className={`${inputCls} font-mono`}
-                />
-              </div>
+              <div className="sm:col-span-2 grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div>
+                  <label className="block text-xs font-medium text-[#30282B] dark:text-[#F5EFF1] mb-1">
+                    {t.orders.orderDate}
+                  </label>
+                  <input
+                    type="date"
+                    required
+                    value={editing.orderDate || ''}
+                    onChange={(e) => setEditing({ ...editing, orderDate: e.target.value })}
+                    className={`${inputCls} font-mono`}
+                  />
+                </div>
 
-              <div>
-                <label className="block text-xs font-medium text-[#30282B] dark:text-[#F5EFF1] mb-1">
-                  {t.orders.dueDate}
-                </label>
-                <input
-                  type="date"
-                  value={editing.dueDate || ''}
-                  onChange={(e) => setEditing({ ...editing, dueDate: e.target.value })}
-                  className={`${inputCls} font-mono`}
-                />
+                <div>
+                  <label className="block text-xs font-medium text-[#30282B] dark:text-[#F5EFF1] mb-1">
+                    {t.orders.dueDate}
+                  </label>
+                  <input
+                    type="date"
+                    value={editing.dueDate || ''}
+                    onChange={(e) => setEditing({ ...editing, dueDate: e.target.value })}
+                    className={`${inputCls} font-mono`}
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-[#30282B] dark:text-[#F5EFF1] mb-1">
+                    {t.orders.dueTime}
+                  </label>
+                  <input
+                    type="time"
+                    value={editing.dueTime || ''}
+                    onChange={(e) => setEditing({ ...editing, dueTime: e.target.value })}
+                    className={`${inputCls} font-mono`}
+                  />
+                </div>
               </div>
             </div>
 

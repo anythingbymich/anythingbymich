@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
-import { Copy, Edit2, Plus, Search, Trash2, X } from 'lucide-react';
+import { Copy, Edit2, Plus, RefreshCw, Search, Trash2, X } from 'lucide-react';
 import { useWorkspace } from '../context/WorkspaceContext.tsx';
-import { computeProductUnitCost, computeRecipeTotals } from '../lib/costing.ts';
+import { computeProductUnitCost, computeRecipeTotals, generateProductSku } from '../lib/costing.ts';
 import { formatIDR, formatNumber, roundDecimal, roundIDR } from '../lib/format.ts';
 import type { Product } from '../types/index.ts';
 
@@ -11,6 +11,7 @@ export const ProductsView: React.FC = () => {
   const [editing, setEditing] = useState<Partial<Product> | null>(null);
   const [isNew, setIsNew] = useState(false);
   const [isDuplicating, setIsDuplicating] = useState(false);
+  const [skuTouched, setSkuTouched] = useState(false);
 
   const ingredientMap = useMemo(
     () => new Map(ingredients.map((i) => [i.id, i])),
@@ -40,10 +41,10 @@ export const ProductsView: React.FC = () => {
   const openNew = () => {
     setIsNew(true);
     setIsDuplicating(false);
+    setSkuTouched(false);
     setEditing({
       sku: '',
       name: '',
-      category: '',
       recipeId: '',
       grams: 0,
       packagingCost: 0,
@@ -57,6 +58,7 @@ export const ProductsView: React.FC = () => {
   const openEdit = (p: Product) => {
     setIsNew(false);
     setIsDuplicating(false);
+    setSkuTouched(Boolean((p.sku || '').trim()));
     setEditing({
       ...p,
       grams: p.grams ?? 0,
@@ -67,10 +69,11 @@ export const ProductsView: React.FC = () => {
   const openDuplicate = (p: Product) => {
     setIsNew(true);
     setIsDuplicating(true);
+    setSkuTouched(false);
+    const dupName = `${p.name} ${t.products.copySuffix}`;
     setEditing({
-      sku: p.sku ? `${p.sku}-COPY` : '',
-      name: `${p.name} ${t.products.copySuffix}`,
-      category: p.category || '',
+      sku: generateProductSku(dupName, products),
+      name: dupName,
       recipeId: p.recipeId || '',
       grams: p.grams ?? 0,
       packagingCost: p.packagingCost ?? 0,
@@ -101,14 +104,17 @@ export const ProductsView: React.FC = () => {
       editing.recipeId && recipeMap.has(editing.recipeId)
         ? roundIDR(selectedRecipeUnitCost * grams + packagingCost)
         : Math.max(0, roundIDR(Number(editing.unitCost) || 0));
+    const finalSku = (
+      (editing.sku || '').trim() ||
+      generateProductSku(editing.name, products, isNew ? undefined : editing.id)
+    ).slice(0, 40);
 
     await upsertRecord<Product>(
       'products',
       {
         id: editing.id || '',
-        sku: (editing.sku || '').trim(),
+        sku: finalSku,
         name: editing.name.trim(),
-        category: (editing.category || '').trim(),
         recipeId: editing.recipeId || undefined,
         grams,
         packagingCost,
@@ -177,9 +183,6 @@ export const ProductsView: React.FC = () => {
                       {prod.sku || 'SKU'} · {prod.unit || 'pcs'} · {prod.active ? t.common.active : t.common.inactive}
                     </div>
                     <h3 className="text-base font-semibold text-[#361E28] dark:text-[#F5EFF1]">{prod.name}</h3>
-                    <div className="text-xs text-[#7E5C6B] dark:text-[#B5A8AD]">
-                      {prod.category || t.nav.products}
-                    </div>
                   </div>
 
                   <div className="space-y-2 border-t border-[#F5D6E3] dark:border-[#393236] pt-3 text-xs">
@@ -284,31 +287,52 @@ export const ProductsView: React.FC = () => {
                   type="text"
                   required
                   value={editing.name || ''}
-                  onChange={(e) => setEditing({ ...editing, name: e.target.value })}
+                  onChange={(e) => {
+                    const nextName = e.target.value;
+                    setEditing({
+                      ...editing,
+                      name: nextName,
+                      ...(skuTouched
+                        ? {}
+                        : { sku: generateProductSku(nextName, products, isNew ? undefined : editing.id) }),
+                    });
+                  }}
                   className={inputCls}
                 />
               </div>
-              <div>
+              <div className="sm:col-span-2">
                 <label className="block text-xs font-medium text-[#361E28] dark:text-[#F5EFF1] mb-1">
                   {t.products.sku}
                 </label>
-                <input
-                  type="text"
-                  value={editing.sku || ''}
-                  onChange={(e) => setEditing({ ...editing, sku: e.target.value })}
-                  className={`${inputCls} font-mono`}
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-[#361E28] dark:text-[#F5EFF1] mb-1">
-                  {t.common.category}
-                </label>
-                <input
-                  type="text"
-                  value={editing.category || ''}
-                  onChange={(e) => setEditing({ ...editing, category: e.target.value })}
-                  className={inputCls}
-                />
+                <div className="relative flex items-center">
+                  <input
+                    type="text"
+                    maxLength={40}
+                    placeholder={t.products.skuPlaceholder}
+                    value={editing.sku || ''}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setSkuTouched(Boolean(val.trim()));
+                      setEditing({ ...editing, sku: val });
+                    }}
+                    className={`${inputCls} font-mono pr-10`}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSkuTouched(false);
+                      setEditing({
+                        ...editing,
+                        sku: generateProductSku(editing.name || '', products, isNew ? undefined : editing.id),
+                      });
+                    }}
+                    title={t.products.autoGenerateSku}
+                    aria-label={t.products.autoGenerateSku}
+                    className="absolute right-1.5 min-h-[34px] min-w-[34px] flex items-center justify-center rounded-lg text-[#7E5C6B] dark:text-[#B5A8AD] hover:text-[#D6407E] dark:hover:text-[#D99AA7] hover:bg-[#FFEFF5] dark:hover:bg-[#332D30]"
+                  >
+                    <RefreshCw className="w-3.5 h-3.5" />
+                  </button>
+                </div>
               </div>
               <div className="sm:col-span-2">
                 <label className="block text-xs font-medium text-[#361E28] dark:text-[#F5EFF1] mb-1">

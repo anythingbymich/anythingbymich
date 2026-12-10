@@ -13,13 +13,14 @@ export default defineConfig(() => {
       VitePWA({
         registerType: 'autoUpdate',
         includeAssets: [
-          'icon.svg',
+          'favicon-32x32.png',
           'favicon-64x64.png',
           'apple-touch-icon.png',
           'apple-splash-1290-2796.png',
           'apple-splash-1179-2556.png',
           'apple-splash-1170-2532.png',
           'apple-splash-750-1334.png',
+          'assets/aistudio/logo_anything_f16d0e91.png',
         ],
         manifest: {
           id: '/',
@@ -27,8 +28,8 @@ export default defineConfig(() => {
           short_name: 'byMich',
           description:
             'Bilingual culinary studio and bakery management PWA for recipes, costing, inventory, orders, invoices, expenses, and financial reports.',
-          theme_color: '#FAF8F7',
-          background_color: '#FAF8F7',
+          theme_color: '#FFEFF5',
+          background_color: '#FFEFF5',
           display: 'standalone',
           orientation: 'portrait-primary',
           start_url: '/',

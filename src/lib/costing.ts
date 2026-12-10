@@ -47,3 +47,42 @@ export function computeProductUnitCost(
   }
   return Math.max(0, roundIDR(Number(p.unitCost) || 0));
 }
+
+export function generateProductSku(
+  name: string,
+  existingProducts: Product[],
+  excludeId?: string
+): string {
+  const withoutCopy = (name || '')
+    .replace(/\((copy|salinan)\)/gi, ' ')
+    .trim();
+  const words = withoutCopy
+    .split(/\s+/)
+    .map((w) => w.replace(/[^a-zA-Z0-9]/g, ''))
+    .filter(Boolean);
+
+  if (words.length === 0) return '';
+
+  let prefix = words.slice(0, 2).join(' ').toUpperCase();
+  if (prefix.length > 28) {
+    const first = words[0].toUpperCase();
+    prefix = first.length <= 28 ? first : first.slice(0, 28);
+  }
+
+  const escaped = prefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const pattern = new RegExp(`^${escaped}\\s*-\\s*(\\d+)$`, 'i');
+
+  let maxNum = 0;
+  for (const prod of existingProducts) {
+    if (excludeId && prod.id === excludeId) continue;
+    const match = (prod.sku || '').trim().match(pattern);
+    if (match) {
+      const n = Number(match[1]);
+      if (Number.isFinite(n) && n > maxNum) {
+        maxNum = n;
+      }
+    }
+  }
+
+  return `${prefix} - ${maxNum + 1}`;
+}

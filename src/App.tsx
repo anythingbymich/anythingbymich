@@ -129,13 +129,18 @@ const AppShell: React.FC = () => {
     <div className="min-h-screen bg-[#FFEFF5] dark:bg-[#191719] text-[#361E28] dark:text-[#F5EFF1] flex transition-colors">
       {/* Desktop Sidebar */}
       <aside className="hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 bg-white dark:bg-[#211E20] border-r border-[#F5D6E3] dark:border-[#393236] z-30">
-        <div className="h-16 px-6 flex items-center border-b border-[#F5D6E3] dark:border-[#393236]">
+        <div className="h-16 px-5 flex items-center border-b border-[#F5D6E3] dark:border-[#393236]">
           <button
             type="button"
             onClick={() => navigateTo('dashboard')}
-            className="text-lg font-bold tracking-tight text-[#361E28] dark:text-[#F5EFF1] hover:text-[#D6407E] dark:hover:text-[#D99AA7] transition-colors whitespace-nowrap"
+            className="flex items-center gap-2.5 text-lg font-bold tracking-tight text-[#361E28] dark:text-[#F5EFF1] hover:text-[#D6407E] dark:hover:text-[#D99AA7] transition-colors whitespace-nowrap"
           >
-            anythingbymich
+            <img
+              src="/assets/aistudio/logo_anything_f16d0e91.png"
+              alt="anythingbymich"
+              className="w-8 h-8 rounded-lg object-cover shadow-2xs shrink-0"
+            />
+            <span>anythingbymich</span>
           </button>
         </div>
 
@@ -177,9 +182,18 @@ const AppShell: React.FC = () => {
         <header className="sticky top-0 z-30 bg-white/95 dark:bg-[#211E20]/95 backdrop-blur-md border-b border-[#F5D6E3] dark:border-[#393236] pt-safe">
           <div className="h-14 lg:h-16 px-4 sm:px-6 flex items-center justify-between gap-4">
             <div className="flex items-center gap-3 min-w-0">
-              <span className="lg:hidden text-base font-bold tracking-tight text-[#361E28] dark:text-[#F5EFF1] whitespace-nowrap">
-                anythingbymich
-              </span>
+              <button
+                type="button"
+                onClick={() => navigateTo('dashboard')}
+                className="lg:hidden flex items-center gap-2 text-base font-bold tracking-tight text-[#361E28] dark:text-[#F5EFF1] whitespace-nowrap"
+              >
+                <img
+                  src="/assets/aistudio/logo_anything_f16d0e91.png"
+                  alt="anythingbymich"
+                  className="w-7 h-7 rounded-lg object-cover shadow-2xs shrink-0"
+                />
+                <span>anythingbymich</span>
+              </button>
               <span className="hidden lg:inline text-sm font-semibold text-[#361E28] dark:text-[#F5EFF1] truncate">
                 {activeNavLabel}
               </span>

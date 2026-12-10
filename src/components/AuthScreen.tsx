@@ -19,9 +19,16 @@ export const AuthScreen: React.FC = () => {
   return (
     <div className="min-h-screen bg-[#FFEFF5] dark:bg-[#191719] text-[#361E28] dark:text-[#F5EFF1] flex flex-col pt-safe pb-safe transition-colors">
       <header className="w-full max-w-6xl mx-auto px-6 py-4 flex items-center justify-between gap-8 border-b border-[#F5D6E3]/70 dark:border-[#393236]/70">
-        <span className="text-xl font-bold tracking-tight text-[#361E28] dark:text-[#F5EFF1] whitespace-nowrap shrink-0">
-          anythingbymich
-        </span>
+        <div className="flex items-center gap-2.5 shrink-0">
+          <img
+            src="/assets/aistudio/logo_anything_f16d0e91.png"
+            alt="anythingbymich"
+            className="w-8 h-8 rounded-lg object-cover shadow-2xs shrink-0"
+          />
+          <span className="text-xl font-bold tracking-tight text-[#361E28] dark:text-[#F5EFF1] whitespace-nowrap">
+            anythingbymich
+          </span>
+        </div>
         <div className="flex items-center gap-2.5 shrink-0">
           <PWAInstallButton variant="compact" />
           <button

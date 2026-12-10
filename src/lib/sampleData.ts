@@ -138,9 +138,8 @@ export function buildSampleWorkspaceData(ownerId: string, lang: Language) {
     {
       id: 'prod_sample_basque',
       ownerId,
-      sku: 'ABM-BC01',
+      sku: 'BURNT BASQUE - 1',
       name: lang === 'id' ? 'Burnt Basque Cheesecake 18cm' : 'Caramelized Basque Cheesecake 18cm',
-      category: lang === 'id' ? 'Kue Utuh' : 'Whole Cakes',
       recipeId: 'rec_sample_basque',
       grams: 900,
       packagingCost: 6500,
@@ -152,9 +151,8 @@ export function buildSampleWorkspaceData(ownerId: string, lang: Language) {
     {
       id: 'prod_sample_matcha',
       ownerId,
-      sku: 'ABM-MC02',
+      sku: lang === 'id' ? 'KUKIS MENTEGA - 1' : 'UJI MATCHA - 1',
       name: lang === 'id' ? 'Kukis Mentega Matcha Uji (Box 16)' : 'Uji Matcha Butter Cookies (Box of 16)',
-      category: lang === 'id' ? 'Kukis & Hampers' : 'Cookies & Gift Boxes',
       recipeId: 'rec_sample_matcha',
       grams: 300,
       packagingCost: 6500,

@@ -321,8 +321,8 @@ export const TRANSLATIONS = {
       emptyHint: 'Create an invoice directly or generate one from an existing order.',
       statuses: {
         unpaid: 'Unpaid',
-        partial: 'Partial',
-        paid: 'Paid',
+        partial: 'Half Paid',
+        paid: 'Paid Complete',
         void: 'Void',
       } as Record<InvoiceStatus, string>,
     },
@@ -711,8 +711,8 @@ export const TRANSLATIONS = {
       emptyHint: 'Buat faktur baru atau terbitkan langsung dari daftar Pesanan.',
       statuses: {
         unpaid: 'Belum Bayar',
-        partial: 'Sebagian',
-        paid: 'Lunas',
+        partial: 'Setengah Bayar',
+        paid: 'Sudah Bayar Selesai',
         void: 'Batal',
       } as Record<InvoiceStatus, string>,
     },

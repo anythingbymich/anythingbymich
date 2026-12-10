@@ -1,5 +1,17 @@
 import React, { useMemo, useState } from 'react';
-import { CheckCircle2, Eye, FileDown, Lock, Plus, Search, Trash2, X } from 'lucide-react';
+import {
+  CheckCircle2,
+  ChevronRight,
+  CircleDashed,
+  Clock,
+  Eye,
+  FileDown,
+  Lock,
+  Plus,
+  Search,
+  Trash2,
+  X,
+} from 'lucide-react';
 import { useWorkspace } from '../context/WorkspaceContext.tsx';
 import { exportInvoicePDF } from '../lib/exports.ts';
 import {
@@ -11,7 +23,7 @@ import {
   roundIDR,
   todayJakartaISO,
 } from '../lib/format.ts';
-import type { Invoice, InvoiceStatus, OrderLineItem } from '../types/index.ts';
+import type { Invoice, InvoiceStatus, Order, OrderLineItem } from '../types/index.ts';
 
 const FloralBlossom: React.FC<{ className?: string }> = ({ className = 'w-16 h-16' }) => (
   <svg viewBox="0 0 100 100" aria-hidden="true" className={className}>
@@ -58,7 +70,7 @@ const StudioCrestWhisk: React.FC<{ businessName: string }> = ({ businessName }) 
 );
 
 export const InvoicesView: React.FC = () => {
-  const { t, lang, invoices, products, customers, profile, upsertRecord, deleteRecord } = useWorkspace();
+  const { t, lang, invoices, products, customers, orders, profile, upsertRecord, deleteRecord } = useWorkspace();
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | InvoiceStatus>('all');
   const [previewInvoice, setPreviewInvoice] = useState<Invoice | null>(null);
@@ -148,14 +160,93 @@ export const InvoicesView: React.FC = () => {
     setCreating({ ...creating, items: next, subtotal, totalAmount: subtotal });
   };
 
+  const syncLinkedOrderPaidAmount = async (orderId: string | undefined, paidAmount: number) => {
+    if (!orderId) return;
+    const linked = orders.find((o) => o.id === orderId);
+    if (!linked || linked.paidAmount === paidAmount) return;
+    await upsertRecord<Order>('orders', { ...linked, paidAmount }, false, true);
+  };
+
+  const getNextInvoiceStatus = (status: InvoiceStatus): 'unpaid' | 'partial' | 'paid' => {
+    if (status === 'unpaid') return 'partial';
+    if (status === 'partial') return 'paid';
+    return 'unpaid';
+  };
+
+  const getInvoiceStepMeta = (
+    status: InvoiceStatus
+  ): {
+    label: string;
+    icon: React.ComponentType<{ className?: string }>;
+    cls: string;
+  } => {
+    switch (status) {
+      case 'paid':
+        return {
+          label: t.invoices.statuses.paid,
+          icon: CheckCircle2,
+          cls: 'bg-[#648B70] text-white dark:bg-[#7EA88B] dark:text-[#191719] border-[#648B70] dark:border-[#7EA88B] hover:bg-[#54785F] dark:hover:bg-[#6E997B]',
+        };
+      case 'partial':
+        return {
+          label: t.invoices.statuses.partial,
+          icon: CircleDashed,
+          cls: 'bg-[#C49355]/15 dark:bg-[#D8AC72]/20 text-[#9B6E34] dark:text-[#D8AC72] border-[#C49355]/60 dark:border-[#D8AC72]/60 hover:bg-[#C49355]/25 dark:hover:bg-[#D8AC72]/30',
+        };
+      default:
+        return {
+          label: t.invoices.statuses.unpaid,
+          icon: Clock,
+          cls: 'bg-[#FFEFF5] dark:bg-[#DF8790]/15 text-[#D9486E] dark:text-[#DF8790] border-[#F5A4C7] dark:border-[#DF8790]/45 hover:bg-[#FFDCEB] dark:hover:bg-[#DF8790]/25',
+        };
+    }
+  };
+
+  const handleStatusChange = async (inv: Invoice, nextStatus: 'unpaid' | 'partial' | 'paid') => {
+    if (inv.status === 'void') return;
+    const total = roundIDR(inv.totalAmount || 0);
+    const nextPaid =
+      nextStatus === 'paid'
+        ? total
+        : nextStatus === 'partial'
+        ? roundIDR(total / 2)
+        : 0;
+    const updated = await upsertRecord<Invoice>(
+      'invoices',
+      { ...inv, status: nextStatus, paidAmount: nextPaid },
+      false
+    );
+    await syncLinkedOrderPaidAmount(inv.orderId, nextPaid);
+    if (previewInvoice?.id === inv.id) setPreviewInvoice(updated);
+  };
+
+  const handleQuickStatusToggle = async (inv: Invoice) => {
+    if (inv.status === 'void') return;
+    await handleStatusChange(inv, getNextInvoiceStatus(inv.status));
+  };
+
   const handleCreateSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!creating || !creating.customerName?.trim()) return;
     const items = creating.items || [];
     const totalAmount = roundIDR(items.reduce((s, i) => s + i.lineTotal, 0));
-    const paidAmount = Math.max(0, roundIDR(Number(creating.paidAmount) || 0));
+    const chosenStatus = (creating.status || 'unpaid') as InvoiceStatus;
+    const paidAmount =
+      chosenStatus === 'paid'
+        ? totalAmount
+        : chosenStatus === 'partial'
+        ? Number(creating.paidAmount) > 0 && Number(creating.paidAmount) < totalAmount
+          ? roundIDR(Number(creating.paidAmount))
+          : roundIDR(totalAmount / 2)
+        : 0;
     const status: InvoiceStatus =
-      paidAmount >= totalAmount && totalAmount > 0 ? 'paid' : paidAmount > 0 ? 'partial' : 'unpaid';
+      chosenStatus === 'void'
+        ? 'void'
+        : paidAmount >= totalAmount && totalAmount > 0
+        ? 'paid'
+        : paidAmount > 0 || chosenStatus === 'partial'
+        ? 'partial'
+        : 'unpaid';
 
     await upsertRecord<Invoice>(
       'invoices',
@@ -195,6 +286,7 @@ export const InvoicesView: React.FC = () => {
       { ...invoice, paidAmount: nextPaid, status: nextStatus },
       false
     );
+    await syncLinkedOrderPaidAmount(invoice.orderId, nextPaid);
     if (previewInvoice?.id === invoice.id) setPreviewInvoice(updated);
     setPaymentModal(null);
   };
@@ -282,6 +374,10 @@ export const InvoicesView: React.FC = () => {
                 {filtered.map((inv) => {
                   const outstanding =
                     inv.status === 'void' ? 0 : Math.max(0, (inv.totalAmount || 0) - (inv.paidAmount || 0));
+                  const currentStep = getInvoiceStepMeta(inv.status);
+                  const nextStep = getInvoiceStepMeta(getNextInvoiceStatus(inv.status));
+                  const StepIcon = currentStep.icon;
+                  const tooltip = t.calendar.nextStepTooltip.replace('{next}', nextStep.label);
                   return (
                     <tr key={inv.id} className="hover:bg-[#FFEFF5]/70 dark:hover:bg-[#D99AA7]/10 transition-colors">
                       <td className="px-5 py-3 font-mono text-xs font-semibold text-[#361E28] dark:text-[#F5EFF1] whitespace-nowrap">
@@ -295,19 +391,24 @@ export const InvoicesView: React.FC = () => {
                         {formatDateDDMMYYYY(inv.dueDate)}
                       </td>
                       <td className="px-3 py-3 text-xs font-semibold whitespace-nowrap">
-                        <span
-                          className={
-                            inv.status === 'paid'
-                              ? 'text-[#648B70] dark:text-[#7EA88B]'
-                              : inv.status === 'partial'
-                              ? 'text-[#C49355] dark:text-[#D8AC72]'
-                              : inv.status === 'void'
-                              ? 'text-[#7E5C6B] dark:text-[#B5A8AD]'
-                              : 'text-[#D9486E] dark:text-[#DF8790]'
-                          }
-                        >
-                          {t.invoices.statuses[inv.status]}
-                        </span>
+                        {inv.status === 'void' ? (
+                          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#7E5C6B] dark:text-[#B5A8AD]">
+                            <Lock className="w-3.5 h-3.5" />
+                            <span>{t.invoices.statuses.void}</span>
+                          </span>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => handleQuickStatusToggle(inv)}
+                            title={tooltip}
+                            aria-label={`${inv.invoiceNumber}: ${currentStep.label}. ${tooltip}`}
+                            className={`min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold transition-all shadow-2xs whitespace-nowrap active:scale-[0.98] ${currentStep.cls}`}
+                          >
+                            <StepIcon className="w-3.5 h-3.5 shrink-0" />
+                            <span>{currentStep.label}</span>
+                            <ChevronRight className="w-3.5 h-3.5 opacity-60 shrink-0" />
+                          </button>
+                        )}
                       </td>
                       <td className="px-3 py-3 text-right font-mono tabular-nums text-[#361E28] dark:text-[#F5EFF1] whitespace-nowrap">
                         {formatIDR(inv.totalAmount)}
@@ -584,13 +685,33 @@ export const InvoicesView: React.FC = () => {
                   {t.common.lockedTerminal}
                 </span>
               ) : (
-                <button
-                  type="button"
-                  onClick={() => handleVoid(previewInvoice)}
-                  className="min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-semibold text-[#D9486E] dark:text-[#DF8790] hover:bg-[#FFEFF5] dark:hover:bg-[#332D30]"
-                >
-                  {t.invoices.voidInvoice}
-                </button>
+                <div className="flex flex-wrap items-center gap-2">
+                  {(() => {
+                    const currentStep = getInvoiceStepMeta(previewInvoice.status);
+                    const nextStep = getInvoiceStepMeta(getNextInvoiceStatus(previewInvoice.status));
+                    const StepIcon = currentStep.icon;
+                    const tooltip = t.calendar.nextStepTooltip.replace('{next}', nextStep.label);
+                    return (
+                      <button
+                        type="button"
+                        onClick={() => handleQuickStatusToggle(previewInvoice)}
+                        title={tooltip}
+                        className={`min-h-[38px] inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl border text-xs font-semibold transition-all shadow-2xs whitespace-nowrap active:scale-[0.98] ${currentStep.cls}`}
+                      >
+                        <StepIcon className="w-3.5 h-3.5 shrink-0" />
+                        <span>{currentStep.label}</span>
+                        <ChevronRight className="w-3.5 h-3.5 opacity-60 shrink-0" />
+                      </button>
+                    );
+                  })()}
+                  <button
+                    type="button"
+                    onClick={() => handleVoid(previewInvoice)}
+                    className="min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-semibold text-[#D9486E] dark:text-[#DF8790] hover:bg-[#FFEFF5] dark:hover:bg-[#332D30]"
+                  >
+                    {t.invoices.voidInvoice}
+                  </button>
+                </div>
               )}
               {previewInvoice.status !== 'void' && previewInvoice.status !== 'paid' && (
                 <button
@@ -745,6 +866,35 @@ export const InvoicesView: React.FC = () => {
                   onChange={(e) => setCreating({ ...creating, dueDate: e.target.value })}
                   className={`${inputCls} font-mono`}
                 />
+              </div>
+              <div className="sm:col-span-2">
+                <label className="block text-xs font-medium text-[#361E28] dark:text-[#F5EFF1] mb-1.5">
+                  {t.common.status}
+                </label>
+                {(() => {
+                  const cur = (creating.status || 'unpaid') as InvoiceStatus;
+                  const next = getNextInvoiceStatus(cur);
+                  const currentStep = getInvoiceStepMeta(cur);
+                  const nextStep = getInvoiceStepMeta(next);
+                  const StepIcon = currentStep.icon;
+                  return (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const total = creating.totalAmount || 0;
+                        const nextPaid =
+                          next === 'paid' ? total : next === 'partial' ? roundIDR(total / 2) : 0;
+                        setCreating({ ...creating, status: next, paidAmount: nextPaid });
+                      }}
+                      title={t.calendar.nextStepTooltip.replace('{next}', nextStep.label)}
+                      className={`min-h-[42px] inline-flex items-center gap-2 px-4 py-2 rounded-xl border text-xs font-semibold transition-all shadow-2xs active:scale-[0.98] ${currentStep.cls}`}
+                    >
+                      <StepIcon className="w-4 h-4 shrink-0" />
+                      <span>{currentStep.label}</span>
+                      <ChevronRight className="w-4 h-4 opacity-60 shrink-0" />
+                    </button>
+                  );
+                })()}
               </div>
             </div>
 

@@ -129,9 +129,9 @@ service cloud.firestore {
     }
 
     function isValidProduct(data, userId, docId) {
-      return data.keys().hasAll(['id', 'ownerId', 'name', 'unitCost', 'sellingPrice', 'stockQty', 'active', 'createdAt', 'updatedAt'])
+      return data.keys().hasAll(['id', 'ownerId', 'name', 'unitCost', 'sellingPrice', 'active', 'createdAt', 'updatedAt'])
         && data.keys().hasOnly([
-          'id', 'ownerId', 'sku', 'name', 'category', 'recipeId', 'unit',
+          'id', 'ownerId', 'sku', 'name', 'category', 'recipeId', 'grams', 'packagingCost', 'unit',
           'unitCost', 'sellingPrice', 'stockQty', 'minStockQty', 'active',
           'imageUrl', 'clientMutationId', 'createdAt', 'updatedAt'
         ])
@@ -141,12 +141,14 @@ service cloud.firestore {
         && isBoundedString(data.name, 1, 140)
         && isNonNegNumber(data.unitCost)
         && isNonNegNumber(data.sellingPrice)
-        && isNonNegNumber(data.stockQty)
         && data.active is bool
         && (!('sku' in data) || isBoundedString(data.sku, 0, 40))
         && (!('category' in data) || isBoundedString(data.category, 0, 60))
         && (!('recipeId' in data) || isBoundedString(data.recipeId, 0, 128))
+        && (!('grams' in data) || isNonNegNumber(data.grams))
+        && (!('packagingCost' in data) || isNonNegNumber(data.packagingCost))
         && (!('unit' in data) || isBoundedString(data.unit, 0, 24))
+        && (!('stockQty' in data) || isNonNegNumber(data.stockQty))
         && (!('minStockQty' in data) || isNonNegNumber(data.minStockQty))
         && (!('imageUrl' in data) || isBoundedString(data.imageUrl, 0, 300))
         && (!('clientMutationId' in data) || isBoundedString(data.clientMutationId, 0, 128))
@@ -367,7 +369,7 @@ service cloud.firestore {
           && incoming().createdAt == existing().createdAt
           && incoming().updatedAt == request.time
           && incoming().diff(existing()).affectedKeys().hasOnly([
-            'sku', 'name', 'category', 'recipeId', 'unit', 'unitCost',
+            'sku', 'name', 'category', 'recipeId', 'grams', 'packagingCost', 'unit', 'unitCost',
             'sellingPrice', 'stockQty', 'minStockQty', 'active', 'imageUrl',
             'clientMutationId', 'updatedAt'
           ]);

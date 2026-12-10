@@ -1,11 +1,12 @@
 import React, { useMemo, useState } from 'react';
 import { AlertCircle, Edit2, Plus, Search, Trash2, X } from 'lucide-react';
 import { useWorkspace } from '../context/WorkspaceContext.tsx';
+import { computeProductUnitCost } from '../lib/costing.ts';
 import { formatIDR, formatNumber, roundDecimal } from '../lib/format.ts';
-import type { Ingredient, Recipe } from '../types/index.ts';
+import type { Ingredient, Product, Recipe } from '../types/index.ts';
 
 export const IngredientsView: React.FC = () => {
-  const { t, ingredients, recipes, upsertRecord, deleteRecord, showToast } = useWorkspace();
+  const { t, ingredients, recipes, products, upsertRecord, deleteRecord, showToast } = useWorkspace();
   const [search, setSearch] = useState('');
   const [stockFilter, setStockFilter] = useState<'all' | 'low'>('all');
   const [editing, setEditing] = useState<Partial<Ingredient> | null>(null);
@@ -66,6 +67,9 @@ export const IngredientsView: React.FC = () => {
 
     if (!isNew) {
       let updatedRecipesCount = 0;
+      const updatedRecipeIds = new Set<string>();
+      const nextRecipeMap = new Map(recipes.map((r) => [r.id, r]));
+
       for (const rec of recipes) {
         let changed = false;
         const nextItems = rec.items.map((line) => {
@@ -92,15 +96,35 @@ export const IngredientsView: React.FC = () => {
 
         if (changed) {
           updatedRecipesCount += 1;
+          updatedRecipeIds.add(rec.id);
+          const updatedRec: Recipe = { ...rec, items: nextItems };
+          nextRecipeMap.set(rec.id, updatedRec);
           await upsertRecord<Recipe>(
             'recipes',
-            {
-              ...rec,
-              items: nextItems,
-            },
+            updatedRec,
             false,
             true
           );
+        }
+      }
+
+      if (updatedRecipeIds.size > 0) {
+        const nextIngredientMap = new Map(ingredients.map((i) => [i.id, i]));
+        nextIngredientMap.set(savedIngredient.id, savedIngredient);
+        for (const prod of products) {
+          if (!prod.recipeId || !updatedRecipeIds.has(prod.recipeId) || typeof prod.grams !== 'number') continue;
+          const nextUnitCost = computeProductUnitCost(prod, nextRecipeMap, nextIngredientMap);
+          if (prod.unitCost !== nextUnitCost) {
+            await upsertRecord<Product>(
+              'products',
+              {
+                ...prod,
+                unitCost: nextUnitCost,
+              },
+              false,
+              true
+            );
+          }
         }
       }
 

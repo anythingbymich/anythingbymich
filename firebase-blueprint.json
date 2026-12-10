@@ -67,7 +67,7 @@
     },
     "Product": {
       "title": "Product",
-      "description": "Finished product SKU with cost, selling price in IDR, and available inventory.",
+      "description": "Finished product SKU with recipe gram weight, packaging cost, HPP, and selling price in IDR.",
       "type": "object",
       "properties": {
         "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
@@ -76,6 +76,8 @@
         "name": { "type": "string", "minLength": 1, "maxLength": 140 },
         "category": { "type": "string", "maxLength": 60 },
         "recipeId": { "type": "string", "maxLength": 128 },
+        "grams": { "type": "number" },
+        "packagingCost": { "type": "number" },
         "unit": { "type": "string", "maxLength": 24 },
         "unitCost": { "type": "number" },
         "sellingPrice": { "type": "number" },
@@ -87,7 +89,7 @@
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
-      "required": ["id", "ownerId", "name", "unitCost", "sellingPrice", "stockQty", "active", "createdAt", "updatedAt"]
+      "required": ["id", "ownerId", "name", "unitCost", "sellingPrice", "active", "createdAt", "updatedAt"]
     },
     "Customer": {
       "title": "Customer",

@@ -79,13 +79,14 @@ export interface Product {
   name: string;
   category?: string;
   recipeId?: string;
+  grams?: number;
+  packagingCost?: number;
   unit?: string;
   unitCost: number;
   sellingPrice: number;
-  stockQty: number;
+  stockQty?: number;
   minStockQty?: number;
   active: boolean;
-  imageUrl?: string;
   clientMutationId?: string;
   createdAtMs?: number;
   updatedAtMs?: number;

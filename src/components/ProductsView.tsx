@@ -1,15 +1,34 @@
 import React, { useMemo, useState } from 'react';
-import { Copy, Edit2, Package, Plus, Search, Trash2, X } from 'lucide-react';
+import { Copy, Edit2, Plus, Search, Trash2, X } from 'lucide-react';
 import { useWorkspace } from '../context/WorkspaceContext.tsx';
+import { computeProductUnitCost, computeRecipeTotals } from '../lib/costing.ts';
 import { formatIDR, formatNumber, roundDecimal, roundIDR } from '../lib/format.ts';
 import type { Product } from '../types/index.ts';
 
 export const ProductsView: React.FC = () => {
-  const { t, products, recipes, upsertRecord, deleteRecord } = useWorkspace();
+  const { t, products, recipes, ingredients, upsertRecord, deleteRecord } = useWorkspace();
   const [search, setSearch] = useState('');
   const [editing, setEditing] = useState<Partial<Product> | null>(null);
   const [isNew, setIsNew] = useState(false);
   const [isDuplicating, setIsDuplicating] = useState(false);
+
+  const ingredientMap = useMemo(
+    () => new Map(ingredients.map((i) => [i.id, i])),
+    [ingredients]
+  );
+
+  const recipeMap = useMemo(
+    () => new Map(recipes.map((r) => [r.id, r])),
+    [recipes]
+  );
+
+  const recipeCostMap = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const r of recipes) {
+      map.set(r.id, computeRecipeTotals(r, ingredientMap).unitCost);
+    }
+    return map;
+  }, [recipes, ingredientMap]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -26,11 +45,11 @@ export const ProductsView: React.FC = () => {
       name: '',
       category: '',
       recipeId: '',
+      grams: 0,
+      packagingCost: 0,
       unit: 'pcs',
       unitCost: 0,
       sellingPrice: 0,
-      stockQty: 0,
-      minStockQty: 5,
       active: true,
     });
   };
@@ -38,7 +57,11 @@ export const ProductsView: React.FC = () => {
   const openEdit = (p: Product) => {
     setIsNew(false);
     setIsDuplicating(false);
-    setEditing({ ...p });
+    setEditing({
+      ...p,
+      grams: p.grams ?? 0,
+      packagingCost: p.packagingCost ?? 0,
+    });
   };
 
   const openDuplicate = (p: Product) => {
@@ -49,19 +72,36 @@ export const ProductsView: React.FC = () => {
       name: `${p.name} ${t.products.copySuffix}`,
       category: p.category || '',
       recipeId: p.recipeId || '',
+      grams: p.grams ?? 0,
+      packagingCost: p.packagingCost ?? 0,
       unit: p.unit || 'pcs',
-      unitCost: p.unitCost,
+      unitCost: computeProductUnitCost(p, recipeMap, ingredientMap),
       sellingPrice: p.sellingPrice,
-      stockQty: p.stockQty,
-      minStockQty: p.minStockQty ?? 5,
       active: p.active,
-      imageUrl: p.imageUrl,
     });
   };
+
+  const selectedRecipeUnitCost = editing?.recipeId ? recipeCostMap.get(editing.recipeId) ?? 0 : 0;
+  const computedModalUnitCost = useMemo(() => {
+    if (!editing) return 0;
+    if (editing.recipeId && recipeMap.has(editing.recipeId)) {
+      const grams = Math.max(0, Number(editing.grams) || 0);
+      const pkg = Math.max(0, roundIDR(Number(editing.packagingCost) || 0));
+      return roundIDR(selectedRecipeUnitCost * grams + pkg);
+    }
+    return Math.max(0, roundIDR(Number(editing.unitCost) || 0));
+  }, [editing, recipeMap, selectedRecipeUnitCost]);
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editing || !editing.name?.trim()) return;
+    const grams = Math.max(0, roundDecimal(Number(editing.grams) || 0, 2));
+    const packagingCost = Math.max(0, roundIDR(Number(editing.packagingCost) || 0));
+    const unitCost =
+      editing.recipeId && recipeMap.has(editing.recipeId)
+        ? roundIDR(selectedRecipeUnitCost * grams + packagingCost)
+        : Math.max(0, roundIDR(Number(editing.unitCost) || 0));
+
     await upsertRecord<Product>(
       'products',
       {
@@ -70,13 +110,12 @@ export const ProductsView: React.FC = () => {
         name: editing.name.trim(),
         category: (editing.category || '').trim(),
         recipeId: editing.recipeId || undefined,
+        grams,
+        packagingCost,
         unit: (editing.unit || 'pcs').trim(),
-        unitCost: Math.max(0, roundIDR(Number(editing.unitCost) || 0)),
+        unitCost,
         sellingPrice: Math.max(0, roundIDR(Number(editing.sellingPrice) || 0)),
-        stockQty: Math.max(0, roundDecimal(Number(editing.stockQty) || 0, 2)),
-        minStockQty: Math.max(0, roundDecimal(Number(editing.minStockQty) || 0, 2)),
         active: editing.active ?? true,
-        imageUrl: editing.imageUrl || undefined,
       },
       isNew
     );
@@ -122,34 +161,20 @@ export const ProductsView: React.FC = () => {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
           {filtered.map((prod) => {
+            const liveUnitCost = computeProductUnitCost(prod, recipeMap, ingredientMap);
             const margin =
               prod.sellingPrice > 0
-                ? roundDecimal(((prod.sellingPrice - prod.unitCost) / prod.sellingPrice) * 100, 1)
+                ? roundDecimal(((prod.sellingPrice - liveUnitCost) / prod.sellingPrice) * 100, 1)
                 : 0;
             return (
               <div
                 key={prod.id}
                 className="bg-white dark:bg-[#292427] border border-[#F5D6E3] dark:border-[#393236] rounded-xl overflow-hidden flex flex-col shadow-xs"
               >
-                {prod.imageUrl ? (
-                  <div className="h-44 bg-[#FFF7FA] dark:bg-[#211E20] overflow-hidden">
-                    <img
-                      src={prod.imageUrl}
-                      alt={prod.name}
-                      referrerPolicy="no-referrer"
-                      className="w-full h-full object-cover"
-                    />
-                  </div>
-                ) : (
-                  <div className="h-24 bg-[#FFF7FA] dark:bg-[#211E20] border-b border-[#F5D6E3] dark:border-[#393236] flex items-center justify-center text-[#F5A4C7] dark:text-[#B5A8AD]">
-                    <Package className="w-6 h-6" />
-                  </div>
-                )}
-
                 <div className="p-5 flex-1 flex flex-col justify-between gap-4">
                   <div className="space-y-1.5">
                     <div className="text-xs text-[#7E5C6B] dark:text-[#B5A8AD] font-mono">
-                      {prod.sku || 'SKU'} · {prod.active ? t.common.active : t.common.inactive}
+                      {prod.sku || 'SKU'} · {prod.unit || 'pcs'} · {prod.active ? t.common.active : t.common.inactive}
                     </div>
                     <h3 className="text-base font-semibold text-[#361E28] dark:text-[#F5EFF1]">{prod.name}</h3>
                     <div className="text-xs text-[#7E5C6B] dark:text-[#B5A8AD]">
@@ -165,9 +190,21 @@ export const ProductsView: React.FC = () => {
                       </span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-[#7E5C6B] dark:text-[#B5A8AD]">{t.products.unitCost}</span>
+                      <span className="text-[#7E5C6B] dark:text-[#B5A8AD]">{t.products.grams}</span>
+                      <span className="font-mono tabular-nums text-[#361E28] dark:text-[#F5EFF1]">
+                        {formatNumber(prod.grams ?? 0, 2)} g
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-[#7E5C6B] dark:text-[#B5A8AD]">{t.products.packagingCost}</span>
                       <span className="font-mono tabular-nums text-[#7E5C6B] dark:text-[#B5A8AD]">
-                        {formatIDR(prod.unitCost)}
+                        {formatIDR(prod.packagingCost ?? 0)}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-[#7E5C6B] dark:text-[#B5A8AD]">{t.products.unitCost}</span>
+                      <span className="font-mono tabular-nums font-semibold text-[#D6407E] dark:text-[#D99AA7]">
+                        {formatIDR(liveUnitCost)}
                       </span>
                     </div>
                     <div className="flex justify-between">
@@ -178,12 +215,6 @@ export const ProductsView: React.FC = () => {
                         }`}
                       >
                         {formatNumber(margin, 1)}%
-                      </span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-[#7E5C6B] dark:text-[#B5A8AD]">{t.products.stockQty}</span>
-                      <span className="font-mono tabular-nums text-[#361E28] dark:text-[#F5EFF1]">
-                        {formatNumber(prod.stockQty, 2)} {prod.unit || 'pcs'}
                       </span>
                     </div>
                   </div>
@@ -279,18 +310,87 @@ export const ProductsView: React.FC = () => {
                   className={inputCls}
                 />
               </div>
+              <div className="sm:col-span-2">
+                <label className="block text-xs font-medium text-[#361E28] dark:text-[#F5EFF1] mb-1">
+                  {t.products.linkedRecipe}
+                </label>
+                <select
+                  value={editing.recipeId || ''}
+                  onChange={(e) => setEditing({ ...editing, recipeId: e.target.value })}
+                  className={inputCls}
+                >
+                  <option value="">-</option>
+                  {recipes.map((r) => {
+                    const recUnitCost = recipeCostMap.get(r.id) ?? 0;
+                    return (
+                      <option key={r.id} value={r.id}>
+                        {r.name} ({formatIDR(recUnitCost, recUnitCost % 1 !== 0)}/{r.yieldUnit})
+                      </option>
+                    );
+                  })}
+                </select>
+              </div>
               <div>
                 <label className="block text-xs font-medium text-[#361E28] dark:text-[#F5EFF1] mb-1">
-                  {t.products.unitCost}
+                  {t.products.grams}
                 </label>
                 <input
                   type="number"
                   min="0"
-                  required
-                  value={editing.unitCost ?? 0}
-                  onChange={(e) => setEditing({ ...editing, unitCost: Number(e.target.value) })}
+                  step="any"
+                  value={editing.grams ?? 0}
+                  onChange={(e) => setEditing({ ...editing, grams: Number(e.target.value) })}
                   className={`${inputCls} font-mono`}
                 />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-[#361E28] dark:text-[#F5EFF1] mb-1">
+                  {t.products.packagingCost}
+                </label>
+                <input
+                  type="number"
+                  min="0"
+                  value={editing.packagingCost ?? 0}
+                  onChange={(e) => setEditing({ ...editing, packagingCost: Number(e.target.value) })}
+                  className={`${inputCls} font-mono`}
+                />
+              </div>
+              <div className="sm:col-span-2">
+                <label className="block text-xs font-medium text-[#361E28] dark:text-[#F5EFF1] mb-1">
+                  {t.products.unitCost}
+                </label>
+                {editing.recipeId && recipeMap.has(editing.recipeId) ? (
+                  <div className="p-3 rounded-xl bg-[#FFEFF5] dark:bg-[#211E20] border border-[#F5D6E3] dark:border-[#393236] space-y-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-medium text-[#7E5C6B] dark:text-[#B5A8AD]">
+                        {t.products.hppFormula}
+                      </span>
+                      <span className="text-base font-bold font-mono tabular-nums text-[#D6407E] dark:text-[#D99AA7]">
+                        {formatIDR(computedModalUnitCost)}
+                      </span>
+                    </div>
+                    <div className="text-[11px] font-mono tabular-nums text-[#7E5C6B] dark:text-[#B5A8AD]">
+                      {t.products.hppBreakdown
+                        .replace('{recipeCost}', formatIDR(selectedRecipeUnitCost, selectedRecipeUnitCost % 1 !== 0))
+                        .replace('{grams}', formatNumber(Number(editing.grams) || 0, 2))
+                        .replace('{pkg}', formatIDR(Number(editing.packagingCost) || 0))}
+                    </div>
+                  </div>
+                ) : (
+                  <div className="space-y-1">
+                    <input
+                      type="number"
+                      min="0"
+                      required
+                      value={editing.unitCost ?? 0}
+                      onChange={(e) => setEditing({ ...editing, unitCost: Number(e.target.value) })}
+                      className={`${inputCls} font-mono`}
+                    />
+                    <p className="text-[11px] text-[#7E5C6B] dark:text-[#B5A8AD]">
+                      {t.products.selectRecipeForAutoHpp}
+                    </p>
+                  </div>
+                )}
               </div>
               <div>
                 <label className="block text-xs font-medium text-[#361E28] dark:text-[#F5EFF1] mb-1">
@@ -307,20 +407,6 @@ export const ProductsView: React.FC = () => {
               </div>
               <div>
                 <label className="block text-xs font-medium text-[#361E28] dark:text-[#F5EFF1] mb-1">
-                  {t.products.stockQty}
-                </label>
-                <input
-                  type="number"
-                  min="0"
-                  step="any"
-                  required
-                  value={editing.stockQty ?? 0}
-                  onChange={(e) => setEditing({ ...editing, stockQty: Number(e.target.value) })}
-                  className={`${inputCls} font-mono`}
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-[#361E28] dark:text-[#F5EFF1] mb-1">
                   {t.common.unit}
                 </label>
                 <input
@@ -329,21 +415,6 @@ export const ProductsView: React.FC = () => {
                   onChange={(e) => setEditing({ ...editing, unit: e.target.value })}
                   className={inputCls}
                 />
-              </div>
-              <div className="sm:col-span-2">
-                <label className="block text-xs font-medium text-[#361E28] dark:text-[#F5EFF1] mb-1">
-                  {t.products.linkedRecipe}
-                </label>
-                <select
-                  value={editing.recipeId || ''}
-                  onChange={(e) => setEditing({ ...editing, recipeId: e.target.value })}
-                  className={inputCls}
-                >
-                  <option value="">-</option>
-                  {recipes.map((r) => (
-                    <option key={r.id} value={r.id}>{r.name}</option>
-                  ))}
-                </select>
               </div>
               <label className="sm:col-span-2 flex items-center gap-2.5 text-sm text-[#361E28] dark:text-[#F5EFF1] cursor-pointer">
                 <input

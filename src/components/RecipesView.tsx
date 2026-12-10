@@ -1,11 +1,12 @@
 import React, { useMemo, useState } from 'react';
 import { Copy, Edit2, Plus, Search, Trash2, X } from 'lucide-react';
 import { useWorkspace } from '../context/WorkspaceContext.tsx';
+import { computeProductUnitCost, computeRecipeTotals, resolveRecipeItems } from '../lib/costing.ts';
 import { formatIDR, formatNumber, roundDecimal, roundIDR } from '../lib/format.ts';
-import type { Recipe, RecipeItem } from '../types/index.ts';
+import type { Product, Recipe, RecipeItem } from '../types/index.ts';
 
 export const RecipesView: React.FC = () => {
-  const { t, recipes, ingredients, upsertRecord, deleteRecord } = useWorkspace();
+  const { t, recipes, ingredients, products, upsertRecord, deleteRecord } = useWorkspace();
   const [search, setSearch] = useState('');
   const [editing, setEditing] = useState<Partial<Recipe> | null>(null);
   const [isNew, setIsNew] = useState(false);
@@ -16,20 +17,6 @@ export const RecipesView: React.FC = () => {
     [ingredients]
   );
 
-  const resolveItems = (items: RecipeItem[]): RecipeItem[] =>
-    items.map((line) => {
-      const ing = ingredientMap.get(line.ingredientId);
-      if (!ing) return line;
-      const unitCost = ing.costPerUnit;
-      return {
-        ...line,
-        ingredientName: ing.name,
-        unit: ing.unit,
-        unitCost,
-        lineCost: roundDecimal((line.quantity || 0) * unitCost, 2),
-      };
-    });
-
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return recipes
@@ -37,24 +24,13 @@ export const RecipesView: React.FC = () => {
       .sort((a, b) => a.name.localeCompare(b.name));
   }, [recipes, search]);
 
-  const computeRecipeTotals = (r: Partial<Recipe>) => {
-    const ingCost = (r.items || []).reduce((sum, line) => sum + (line.lineCost || 0), 0);
-    const totalBatch = roundIDR(
-      ingCost + (r.packagingCost || 0) + (r.laborCost || 0) + (r.overheadCost || 0)
-    );
-    const yieldQty = Math.max(0.01, Number(r.yieldQty) || 1);
-    const unitCost = roundIDR(totalBatch / yieldQty);
-    return { ingCost: roundIDR(ingCost), totalBatch, unitCost };
-  };
-
   const openNew = () => {
     setIsNew(true);
     setIsDuplicating(false);
     setEditing({
       name: '',
       yieldQty: 1,
-      yieldUnit: 'pcs',
-      packagingCost: 0,
+      yieldUnit: 'g',
       laborCost: 0,
       overheadCost: 0,
       notes: '',
@@ -65,7 +41,7 @@ export const RecipesView: React.FC = () => {
   const openEdit = (r: Recipe) => {
     setIsNew(false);
     setIsDuplicating(false);
-    setEditing({ ...r, items: resolveItems(r.items) });
+    setEditing({ ...r, items: resolveRecipeItems(r.items, ingredientMap) });
   };
 
   const openDuplicate = (r: Recipe) => {
@@ -75,11 +51,10 @@ export const RecipesView: React.FC = () => {
       name: `${r.name} ${t.recipes.copySuffix}`,
       yieldQty: r.yieldQty,
       yieldUnit: r.yieldUnit,
-      packagingCost: r.packagingCost || 0,
       laborCost: r.laborCost || 0,
       overheadCost: r.overheadCost || 0,
       notes: r.notes || '',
-      items: resolveItems(r.items).map((it) => ({ ...it })),
+      items: resolveRecipeItems(r.items, ingredientMap).map((it) => ({ ...it })),
     });
   };
 
@@ -133,14 +108,14 @@ export const RecipesView: React.FC = () => {
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editing || !editing.name?.trim()) return;
-    await upsertRecord<Recipe>(
+    const savedRecipe = await upsertRecord<Recipe>(
       'recipes',
       {
         id: editing.id || '',
         name: editing.name.trim(),
         yieldQty: Math.max(0.1, roundDecimal(Number(editing.yieldQty) || 1, 2)),
-        yieldUnit: (editing.yieldUnit || 'pcs').trim(),
-        packagingCost: Math.max(0, roundIDR(Number(editing.packagingCost) || 0)),
+        yieldUnit: (editing.yieldUnit || 'g').trim(),
+        packagingCost: 0,
         laborCost: Math.max(0, roundIDR(Number(editing.laborCost) || 0)),
         overheadCost: Math.max(0, roundIDR(Number(editing.overheadCost) || 0)),
         notes: (editing.notes || '').trim(),
@@ -148,6 +123,27 @@ export const RecipesView: React.FC = () => {
       },
       isNew
     );
+
+    if (!isNew) {
+      const nextRecipeMap = new Map(recipes.map((r) => [r.id, r]));
+      nextRecipeMap.set(savedRecipe.id, savedRecipe);
+      for (const prod of products) {
+        if (prod.recipeId !== savedRecipe.id || typeof prod.grams !== 'number') continue;
+        const nextUnitCost = computeProductUnitCost(prod, nextRecipeMap, ingredientMap);
+        if (prod.unitCost !== nextUnitCost) {
+          await upsertRecord<Product>(
+            'products',
+            {
+              ...prod,
+              unitCost: nextUnitCost,
+            },
+            false,
+            true
+          );
+        }
+      }
+    }
+
     setEditing(null);
   };
 
@@ -190,7 +186,7 @@ export const RecipesView: React.FC = () => {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {filtered.map((recipe) => {
-            const liveItems = resolveItems(recipe.items);
+            const liveItems = resolveRecipeItems(recipe.items, ingredientMap);
             const totals = computeRecipeTotals({ ...recipe, items: liveItems });
             return (
               <div
@@ -260,7 +256,7 @@ export const RecipesView: React.FC = () => {
                   <div>
                     <div className="text-xs text-[#7E5C6B] dark:text-[#B5A8AD]">{t.recipes.costPerUnit}</div>
                     <div className="text-lg font-bold font-mono tabular-nums text-[#D6407E] dark:text-[#D99AA7]">
-                      {formatIDR(totals.unitCost)}
+                      {formatIDR(totals.unitCost, totals.unitCost % 1 !== 0)}
                     </div>
                     <div className="text-xs text-[#7E5C6B] dark:text-[#B5A8AD] font-mono tabular-nums">
                       {t.recipes.totalBatchCost}: {formatIDR(totals.totalBatch)}
@@ -293,8 +289,8 @@ export const RecipesView: React.FC = () => {
               </button>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <div className="sm:col-span-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="sm:col-span-2">
                 <label className="block text-xs font-medium text-[#361E28] dark:text-[#F5EFF1] mb-1">
                   {t.recipes.name} *
                 </label>
@@ -330,18 +326,6 @@ export const RecipesView: React.FC = () => {
                   value={editing.yieldUnit || ''}
                   onChange={(e) => setEditing({ ...editing, yieldUnit: e.target.value })}
                   className={inputCls}
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-[#361E28] dark:text-[#F5EFF1] mb-1">
-                  {t.recipes.packagingCost}
-                </label>
-                <input
-                  type="number"
-                  min="0"
-                  value={editing.packagingCost ?? 0}
-                  onChange={(e) => setEditing({ ...editing, packagingCost: Number(e.target.value) })}
-                  className={`${inputCls} font-mono`}
                 />
               </div>
               <div>
@@ -443,7 +427,10 @@ export const RecipesView: React.FC = () => {
               <div className="text-xs font-mono tabular-nums text-[#7E5C6B] dark:text-[#B5A8AD]">
                 {t.recipes.costPerUnit}:{' '}
                 <strong className="text-[#D6407E] dark:text-[#D99AA7]">
-                  {formatIDR(computeRecipeTotals(editing).unitCost)}
+                  {(() => {
+                    const modalTotals = computeRecipeTotals(editing);
+                    return formatIDR(modalTotals.unitCost, modalTotals.unitCost % 1 !== 0);
+                  })()}
                 </strong>
               </div>
               <div className="flex items-center gap-2">

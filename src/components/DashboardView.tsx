@@ -51,9 +51,6 @@ export const DashboardView: React.FC<Props> = ({ onNavigate }) => {
 
     const netMargin = revenue > 0 ? Math.round((netProfit / revenue) * 1000) / 10 : 0;
     const lowStockIngredients = ingredients.filter((i) => i.stockQty <= i.minStockQty);
-    const lowStockProducts = products.filter(
-      (p) => typeof p.minStockQty === 'number' && p.stockQty <= p.minStockQty
-    );
 
     const recentOrders = [...orders]
       .sort((a, b) => (b.orderDate || '').localeCompare(a.orderDate || ''))
@@ -72,7 +69,6 @@ export const DashboardView: React.FC<Props> = ({ onNavigate }) => {
       netMargin,
       outstandingPayment,
       lowStockIngredients,
-      lowStockProducts,
       recentOrders,
       activeOrdersCount: validOrders.filter((o) => o.status !== 'received').length,
       unpaidInvoicesCount: activeInvoices.filter((i) => i.status !== 'paid').length,
@@ -80,7 +76,7 @@ export const DashboardView: React.FC<Props> = ({ onNavigate }) => {
       expShare,
       profitShare,
     };
-  }, [orders, expenses, invoices, ingredients, products]);
+  }, [orders, expenses, invoices, ingredients]);
 
   const isWorkspaceEmpty =
     !loadingData &&
@@ -367,7 +363,7 @@ export const DashboardView: React.FC<Props> = ({ onNavigate }) => {
             </button>
           </div>
 
-          {metrics.lowStockIngredients.length === 0 && metrics.lowStockProducts.length === 0 ? (
+          {metrics.lowStockIngredients.length === 0 ? (
             <div className="p-8 text-center space-y-2">
               <Package className="w-6 h-6 text-[#648B70] dark:text-[#7EA88B] mx-auto" />
               <p className="text-sm text-[#7E5C6B] dark:text-[#B5A8AD]">{t.dashboard.allStockHealthy}</p>
@@ -389,24 +385,6 @@ export const DashboardView: React.FC<Props> = ({ onNavigate }) => {
                   </div>
                   <span className="font-mono tabular-nums text-xs font-semibold text-[#C49355] dark:text-[#D8AC72] whitespace-nowrap">
                     {formatNumber(item.stockQty, 2)} {item.unit}
-                  </span>
-                </li>
-              ))}
-              {metrics.lowStockProducts.map((item) => (
-                <li key={item.id} className="px-5 py-3.5 flex items-center justify-between gap-3">
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2">
-                      <AlertCircle className="w-4 h-4 text-[#C49355] dark:text-[#D8AC72] shrink-0" />
-                      <span className="text-sm font-medium text-[#361E28] dark:text-[#F5EFF1] truncate">
-                        {item.name}
-                      </span>
-                    </div>
-                    <p className="text-xs text-[#7E5C6B] dark:text-[#B5A8AD] mt-0.5">
-                      {t.nav.products} · Min {formatNumber(item.minStockQty ?? 0)}
-                    </p>
-                  </div>
-                  <span className="font-mono tabular-nums text-xs font-semibold text-[#C49355] dark:text-[#D8AC72] whitespace-nowrap">
-                    {formatNumber(item.stockQty)} {item.unit || 'pcs'}
                   </span>
                 </li>
               ))}

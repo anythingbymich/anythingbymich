@@ -38,6 +38,20 @@ export const OrdersView: React.FC<Props> = ({ onOpenInvoices }) => {
   const [statusFilter, setStatusFilter] = useState<'all' | OrderStatus>('all');
   const [editing, setEditing] = useState<Partial<Order> | null>(null);
   const [isNew, setIsNew] = useState(false);
+  const [customerSearch, setCustomerSearch] = useState('');
+  const [customerDropdownOpen, setCustomerDropdownOpen] = useState(false);
+
+  const matchingCustomers = useMemo(() => {
+    const q = customerSearch.trim().toLowerCase();
+    const sorted = [...customers].sort((a, b) => a.name.localeCompare(b.name));
+    if (!q) return sorted;
+    return sorted.filter(
+      (c) =>
+        c.name.toLowerCase().includes(q) ||
+        (c.phone || '').toLowerCase().includes(q) ||
+        (c.address || '').toLowerCase().includes(q)
+    );
+  }, [customers, customerSearch]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -45,13 +59,15 @@ export const OrdersView: React.FC<Props> = ({ onOpenInvoices }) => {
       .filter((o) => {
         if (statusFilter !== 'all' && o.status !== statusFilter) return false;
         if (!q) return true;
+        const cust = customers.find((c) => c.id === o.customerId);
         return (
           o.orderNumber.toLowerCase().includes(q) ||
-          o.customerName.toLowerCase().includes(q)
+          o.customerName.toLowerCase().includes(q) ||
+          (cust?.phone || '').toLowerCase().includes(q)
         );
       })
       .sort((a, b) => (b.orderDate || '').localeCompare(a.orderDate || ''));
-  }, [orders, search, statusFilter]);
+  }, [orders, customers, search, statusFilter]);
 
   const computeTotals = (items: OrderLineItem[], discount = 0, taxRate = 0) => {
     const subtotal = roundIDR(items.reduce((s, i) => s + (i.lineTotal || 0), 0));
@@ -66,6 +82,8 @@ export const OrdersView: React.FC<Props> = ({ onOpenInvoices }) => {
     const today = todayJakartaISO();
     const num = `ORD-${today.slice(0, 4)}-${String(orders.length + 1).padStart(3, '0')}`;
     setIsNew(true);
+    setCustomerSearch('');
+    setCustomerDropdownOpen(false);
     setEditing({
       orderNumber: num,
       customerId: '',
@@ -88,6 +106,8 @@ export const OrdersView: React.FC<Props> = ({ onOpenInvoices }) => {
   const openEdit = (ord: Order) => {
     if (ord.status === 'cancelled') return;
     setIsNew(false);
+    setCustomerSearch(ord.customerName || '');
+    setCustomerDropdownOpen(false);
     setEditing({ ...ord, items: ord.items.map((it) => ({ ...it })) });
   };
 
@@ -325,7 +345,8 @@ export const OrdersView: React.FC<Props> = ({ onOpenInvoices }) => {
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder={t.common.search}
+            placeholder={t.orders.searchCustomerPlaceholder}
+            aria-label={t.orders.searchCustomerPlaceholder}
             className="w-full min-h-[42px] pl-9 pr-3 py-2 text-sm bg-white dark:bg-[#292427] border border-[#F5D6E3] dark:border-[#393236] text-[#361E28] dark:text-[#F5EFF1] placeholder:text-[#7E5C6B] dark:placeholder:text-[#B5A8AD] rounded-xl focus:outline-none focus:border-[#F168A0] dark:focus:border-[#D99AA7]"
           />
         </div>
@@ -529,23 +550,72 @@ export const OrdersView: React.FC<Props> = ({ onOpenInvoices }) => {
                   {t.orders.customer} *
                 </label>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  <select
-                    value={editing.customerId || ''}
-                    onChange={(e) => {
-                      const c = customers.find((x) => x.id === e.target.value);
-                      setEditing({
-                        ...editing,
-                        customerId: e.target.value,
-                        customerName: c ? c.name : editing.customerName,
-                      });
-                    }}
-                    className={inputCls}
-                  >
-                    <option value="">{t.orders.selectCustomer}</option>
-                    {customers.map((c) => (
-                      <option key={c.id} value={c.id}>{c.name}</option>
-                    ))}
-                  </select>
+                  <div className="relative">
+                    <Search className="w-4 h-4 text-[#7E5C6B] dark:text-[#B5A8AD] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <input
+                      type="text"
+                      value={customerSearch}
+                      onFocus={() => setCustomerDropdownOpen(true)}
+                      onBlur={() => setTimeout(() => setCustomerDropdownOpen(false), 150)}
+                      onChange={(e) => {
+                        setCustomerSearch(e.target.value);
+                        setCustomerDropdownOpen(true);
+                      }}
+                      placeholder={t.orders.searchSavedCustomer}
+                      className="w-full min-h-[42px] pl-9 pr-8 py-2 text-sm bg-white dark:bg-[#191719] border border-[#F5D6E3] dark:border-[#393236] text-[#361E28] dark:text-[#F5EFF1] placeholder:text-[#7E5C6B] dark:placeholder:text-[#B5A8AD] rounded-xl focus:outline-none focus:border-[#F168A0] dark:focus:border-[#D99AA7]"
+                    />
+                    {customerSearch && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setCustomerSearch('');
+                          setCustomerDropdownOpen(true);
+                        }}
+                        aria-label={t.common.close}
+                        className="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded text-[#7E5C6B] dark:text-[#B5A8AD] hover:text-[#361E28] dark:hover:text-[#F5EFF1]"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+
+                    {customerDropdownOpen && (
+                      <div className="absolute left-0 right-0 top-full mt-1 z-30 max-h-48 overflow-y-auto rounded-xl border border-[#F5D6E3] dark:border-[#393236] bg-white dark:bg-[#292427] shadow-lg divide-y divide-[#F5D6E3]/60 dark:divide-[#393236]">
+                        {matchingCustomers.length === 0 ? (
+                          <div className="px-3 py-2.5 text-xs text-[#7E5C6B] dark:text-[#B5A8AD]">
+                            {t.orders.noMatchingCustomer}
+                          </div>
+                        ) : (
+                          matchingCustomers.map((c) => (
+                            <button
+                              key={c.id}
+                              type="button"
+                              onMouseDown={(e) => {
+                                e.preventDefault();
+                                setEditing({
+                                  ...editing,
+                                  customerId: c.id,
+                                  customerName: c.name,
+                                });
+                                setCustomerSearch(c.name);
+                                setCustomerDropdownOpen(false);
+                              }}
+                              className="w-full px-3 py-2 text-left hover:bg-[#FFEFF5] dark:hover:bg-[#332D30] transition-colors flex flex-col"
+                            >
+                              <span className="text-xs font-semibold text-[#361E28] dark:text-[#F5EFF1]">
+                                {c.name}
+                              </span>
+                              {(c.phone || c.address) && (
+                                <span className="text-[11px] text-[#7E5C6B] dark:text-[#B5A8AD] truncate">
+                                  {[c.phone, c.address].filter(Boolean).join(' · ')}
+                                </span>
+                              )}
+                            </button>
+                          ))
+                        )}
+                      </div>
+                    )}
+                  </div>
+
                   <input
                     type="text"
                     required

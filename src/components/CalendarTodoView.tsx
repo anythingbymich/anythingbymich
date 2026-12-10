@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  CircleDashed,
   Clock,
   Edit2,
   MapPin,
@@ -16,8 +17,8 @@ import {
   X,
 } from 'lucide-react';
 import { useWorkspace } from '../context/WorkspaceContext.tsx';
-import { formatDateDDMMYYYY, formatIDR, todayJakartaISO } from '../lib/format.ts';
-import type { Order, OrderStatus, TodoItem } from '../types/index.ts';
+import { formatDateDDMMYYYY, formatIDR, roundIDR, todayJakartaISO } from '../lib/format.ts';
+import type { Invoice, Order, OrderStatus, TodoItem } from '../types/index.ts';
 
 interface Props {
   onOpenOrders: () => void;
@@ -74,7 +75,7 @@ function sortTimeValue(timeStr?: string): string {
 }
 
 export const CalendarTodoView: React.FC<Props> = ({ onOpenOrders }) => {
-  const { t, lang, orders, todos, customers, upsertRecord, deleteRecord, showToast } = useWorkspace();
+  const { t, lang, orders, invoices, todos, customers, upsertRecord, deleteRecord, showToast } = useWorkspace();
   const todayISO = todayJakartaISO();
 
   const [selectedDate, setSelectedDate] = useState<string>(todayISO);
@@ -276,6 +277,88 @@ export const CalendarTodoView: React.FC<Props> = ({ onOpenOrders }) => {
     }
   };
 
+  const getOrderPaymentStatus = (ord: Order): 'unpaid' | 'partial' | 'paid' => {
+    if (ord.invoiceId) {
+      const linkedInv = invoices.find((i) => i.id === ord.invoiceId && i.status !== 'void');
+      if (linkedInv && (linkedInv.status === 'unpaid' || linkedInv.status === 'partial' || linkedInv.status === 'paid')) {
+        return linkedInv.status;
+      }
+    }
+    const total = roundIDR(ord.totalAmount || 0);
+    const paid = roundIDR(ord.paidAmount || 0);
+    if (total > 0 && paid >= total) return 'paid';
+    if (paid > 0) return 'partial';
+    return 'unpaid';
+  };
+
+  const getNextPaymentStatus = (st: 'unpaid' | 'partial' | 'paid'): 'unpaid' | 'partial' | 'paid' => {
+    if (st === 'unpaid') return 'partial';
+    if (st === 'partial') return 'paid';
+    return 'unpaid';
+  };
+
+  const getPaymentStepMeta = (
+    st: 'unpaid' | 'partial' | 'paid'
+  ): {
+    label: string;
+    icon: React.ComponentType<{ className?: string }>;
+    cls: string;
+  } => {
+    switch (st) {
+      case 'paid':
+        return {
+          label: t.invoices.statuses.paid,
+          icon: CheckCircle2,
+          cls: 'bg-[#648B70] text-white dark:bg-[#7EA88B] dark:text-[#191719] border-[#648B70] dark:border-[#7EA88B] hover:bg-[#54785F] dark:hover:bg-[#6E997B]',
+        };
+      case 'partial':
+        return {
+          label: t.invoices.statuses.partial,
+          icon: CircleDashed,
+          cls: 'bg-[#C49355]/15 dark:bg-[#D8AC72]/20 text-[#9B6E34] dark:text-[#D8AC72] border-[#C49355]/60 dark:border-[#D8AC72]/60 hover:bg-[#C49355]/25 dark:hover:bg-[#D8AC72]/30',
+        };
+      default:
+        return {
+          label: t.invoices.statuses.unpaid,
+          icon: Clock,
+          cls: 'bg-[#FFEFF5] dark:bg-[#DF8790]/15 text-[#D9486E] dark:text-[#DF8790] border-[#F5A4C7] dark:border-[#DF8790]/45 hover:bg-[#FFDCEB] dark:hover:bg-[#DF8790]/25',
+        };
+    }
+  };
+
+  const handleOrderPaymentToggle = async (ord: Order) => {
+    if (ord.status === 'cancelled') return;
+    const current = getOrderPaymentStatus(ord);
+    const next = getNextPaymentStatus(current);
+    const total = roundIDR(ord.totalAmount || 0);
+    const nextPaid = next === 'paid' ? total : next === 'partial' ? roundIDR(total / 2) : 0;
+
+    await upsertRecord<Order>(
+      'orders',
+      {
+        ...ord,
+        paidAmount: nextPaid,
+      },
+      false
+    );
+
+    if (ord.invoiceId) {
+      const linkedInv = invoices.find((i) => i.id === ord.invoiceId && i.status !== 'void');
+      if (linkedInv) {
+        await upsertRecord<Invoice>(
+          'invoices',
+          {
+            ...linkedInv,
+            status: next,
+            paidAmount: nextPaid,
+          },
+          false,
+          true
+        );
+      }
+    }
+  };
+
   const handleToggleTodoCompleted = async (td: TodoItem) => {
     await upsertRecord<TodoItem>(
       'todos',
@@ -344,6 +427,29 @@ export const CalendarTodoView: React.FC<Props> = ({ onOpenOrders }) => {
         <Icon className="w-3.5 h-3.5 shrink-0" />
         <span>{current.label}</span>
         <ChevronRight className="w-3.5 h-3.5 opacity-75 shrink-0" />
+      </button>
+    );
+  };
+
+  const renderPaymentStatusToggle = (ord: Order) => {
+    const currentPay = getOrderPaymentStatus(ord);
+    const nextPay = getNextPaymentStatus(currentPay);
+    const current = getPaymentStepMeta(currentPay);
+    const next = getPaymentStepMeta(nextPay);
+    const Icon = current.icon;
+    const tooltip = t.calendar.nextStepTooltip.replace('{next}', next.label);
+
+    return (
+      <button
+        type="button"
+        onClick={() => handleOrderPaymentToggle(ord)}
+        title={tooltip}
+        aria-label={`${ord.orderNumber} (${t.common.status}): ${current.label}. ${tooltip}`}
+        className={`min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold transition-all shadow-2xs whitespace-nowrap active:scale-[0.98] ${current.cls}`}
+      >
+        <Icon className="w-3.5 h-3.5 shrink-0" />
+        <span>{current.label}</span>
+        <ChevronRight className="w-3.5 h-3.5 opacity-60 shrink-0" />
       </button>
     );
   };
@@ -625,8 +731,9 @@ export const CalendarTodoView: React.FC<Props> = ({ onOpenOrders }) => {
                               </div>
                             )}
 
-                            <div className="pt-1 flex items-center justify-between gap-2">
+                            <div className="pt-1 flex flex-wrap items-center gap-2">
                               {renderOrderStatusToggle(ord)}
+                              {renderPaymentStatusToggle(ord)}
                             </div>
                           </div>
                         );
@@ -773,7 +880,10 @@ export const CalendarTodoView: React.FC<Props> = ({ onOpenOrders }) => {
                       </div>
                     </div>
 
-                    <div className="shrink-0">{renderOrderStatusToggle(ord)}</div>
+                    <div className="flex flex-wrap items-center gap-2 shrink-0">
+                      {renderOrderStatusToggle(ord)}
+                      {renderPaymentStatusToggle(ord)}
+                    </div>
                   </div>
                 );
               }

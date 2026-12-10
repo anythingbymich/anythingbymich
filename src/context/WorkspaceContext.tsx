@@ -168,7 +168,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     }
     const metaTheme = document.querySelector('meta[name="theme-color"]');
     if (metaTheme) {
-      metaTheme.setAttribute('content', theme === 'dark' ? '#191719' : '#FAF8F7');
+      metaTheme.setAttribute('content', theme === 'dark' ? '#191719' : '#FFEFF5');
     }
     try {
       localStorage.setItem(THEME_STORAGE_KEY, theme);

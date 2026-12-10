@@ -231,7 +231,7 @@ export const CalendarTodoView: React.FC<Props> = ({ onOpenOrders }) => {
         return {
           label: t.orders.toggleSteps.making,
           icon: UtensilsCrossed,
-          cls: 'bg-[#F8EEF0] dark:bg-[#D99AA7]/20 text-[#B76E79] dark:text-[#D99AA7] border-[#D9A5AD] dark:border-[#D99AA7]/60 hover:bg-[#F2DFE4] dark:hover:bg-[#D99AA7]/30',
+          cls: 'bg-[#FFEFF5] dark:bg-[#D99AA7]/20 text-[#D6407E] dark:text-[#D99AA7] border-[#F5A4C7] dark:border-[#D99AA7]/60 hover:bg-[#FFDCEB] dark:hover:bg-[#D99AA7]/30',
         };
       case 'ready':
         return {
@@ -243,7 +243,7 @@ export const CalendarTodoView: React.FC<Props> = ({ onOpenOrders }) => {
         return {
           label: t.orders.toggleSteps.delivered,
           icon: Truck,
-          cls: 'bg-[#B76E79] text-white dark:bg-[#D99AA7] dark:text-[#191719] border-[#B76E79] dark:border-[#D99AA7] hover:bg-[#A35E69] dark:hover:bg-[#C88896]',
+          cls: 'bg-[#F168A0] text-white dark:bg-[#D99AA7] dark:text-[#191719] border-[#F168A0] dark:border-[#D99AA7] hover:bg-[#D94B86] dark:hover:bg-[#C88896]',
         };
       case 'received':
         return {
@@ -255,7 +255,7 @@ export const CalendarTodoView: React.FC<Props> = ({ onOpenOrders }) => {
         return {
           label: t.orders.statuses.pending,
           icon: Clock,
-          cls: 'bg-[#FAF8F7] dark:bg-[#191719] text-[#82767A] dark:text-[#B5A8AD] border-[#EEE7E8] dark:border-[#393236] hover:bg-[#F8EEF0] dark:hover:bg-[#292427] hover:text-[#B76E79] dark:hover:text-[#D99AA7]',
+          cls: 'bg-[#FFF7FA] dark:bg-[#191719] text-[#7E5C6B] dark:text-[#B5A8AD] border-[#F5D6E3] dark:border-[#393236] hover:bg-[#FFEFF5] dark:hover:bg-[#292427] hover:text-[#D6407E] dark:hover:text-[#D99AA7]',
         };
     }
   };
@@ -349,22 +349,22 @@ export const CalendarTodoView: React.FC<Props> = ({ onOpenOrders }) => {
   };
 
   const inputCls =
-    'w-full min-h-[42px] px-3 py-2 text-sm bg-white dark:bg-[#191719] border border-[#EEE7E8] dark:border-[#393236] text-[#30282B] dark:text-[#F5EFF1] placeholder:text-[#82767A] dark:placeholder:text-[#B5A8AD] rounded-xl focus:outline-none focus:border-[#B76E79] dark:focus:border-[#D99AA7]';
+    'w-full min-h-[42px] px-3 py-2 text-sm bg-white dark:bg-[#191719] border border-[#F5D6E3] dark:border-[#393236] text-[#361E28] dark:text-[#F5EFF1] placeholder:text-[#7E5C6B] dark:placeholder:text-[#B5A8AD] rounded-xl focus:outline-none focus:border-[#F168A0] dark:focus:border-[#D99AA7]';
 
   return (
     <div className="space-y-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-[#30282B] dark:text-[#F5EFF1]">
+          <h1 className="text-2xl font-bold tracking-tight text-[#361E28] dark:text-[#F5EFF1]">
             {t.calendar.title}
           </h1>
-          <p className="text-sm text-[#82767A] dark:text-[#B5A8AD] mt-0.5">{t.calendar.subtitle}</p>
+          <p className="text-sm text-[#7E5C6B] dark:text-[#B5A8AD] mt-0.5">{t.calendar.subtitle}</p>
         </div>
         <button
           type="button"
           onClick={() => openNewTodo(selectedDate)}
-          className="min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-[#B76E79] text-white text-xs font-semibold hover:bg-[#A35E69] dark:bg-[#D99AA7] dark:text-[#191719] dark:hover:bg-[#C88896] transition-colors whitespace-nowrap shadow-2xs"
+          className="min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-[#F168A0] text-white text-xs font-semibold hover:bg-[#D94B86] dark:bg-[#D99AA7] dark:text-[#191719] dark:hover:bg-[#C88896] transition-colors whitespace-nowrap shadow-2xs"
         >
           <Plus className="w-4 h-4" />
           {t.calendar.addTodo}
@@ -373,24 +373,24 @@ export const CalendarTodoView: React.FC<Props> = ({ onOpenOrders }) => {
 
       {/* Summary KPI Row */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="bg-white dark:bg-[#292427] border border-[#EEE7E8] dark:border-[#393236] rounded-xl p-4 space-y-1 shadow-xs">
-          <span className="text-xs font-medium text-[#82767A] dark:text-[#B5A8AD]">
+        <div className="bg-white dark:bg-[#292427] border border-[#F5D6E3] dark:border-[#393236] rounded-xl p-4 space-y-1 shadow-xs">
+          <span className="text-xs font-medium text-[#7E5C6B] dark:text-[#B5A8AD]">
             {t.calendar.totalScheduled}
           </span>
-          <div className="text-2xl font-bold font-mono tabular-nums text-[#30282B] dark:text-[#F5EFF1]">
+          <div className="text-2xl font-bold font-mono tabular-nums text-[#361E28] dark:text-[#F5EFF1]">
             {stats.deliveriesThisMonth}
           </div>
         </div>
-        <div className="bg-white dark:bg-[#292427] border border-[#EEE7E8] dark:border-[#393236] rounded-xl p-4 space-y-1 shadow-xs">
-          <span className="text-xs font-medium text-[#82767A] dark:text-[#B5A8AD]">
+        <div className="bg-white dark:bg-[#292427] border border-[#F5D6E3] dark:border-[#393236] rounded-xl p-4 space-y-1 shadow-xs">
+          <span className="text-xs font-medium text-[#7E5C6B] dark:text-[#B5A8AD]">
             {t.calendar.pendingDeliveries}
           </span>
-          <div className="text-2xl font-bold font-mono tabular-nums text-[#B76E79] dark:text-[#D99AA7]">
+          <div className="text-2xl font-bold font-mono tabular-nums text-[#D6407E] dark:text-[#D99AA7]">
             {stats.pendingDeliveries}
           </div>
         </div>
-        <div className="bg-white dark:bg-[#292427] border border-[#EEE7E8] dark:border-[#393236] rounded-xl p-4 space-y-1 shadow-xs">
-          <span className="text-xs font-medium text-[#82767A] dark:text-[#B5A8AD]">
+        <div className="bg-white dark:bg-[#292427] border border-[#F5D6E3] dark:border-[#393236] rounded-xl p-4 space-y-1 shadow-xs">
+          <span className="text-xs font-medium text-[#7E5C6B] dark:text-[#B5A8AD]">
             {t.calendar.openTasks}
           </span>
           <div className="text-2xl font-bold font-mono tabular-nums text-[#648B70] dark:text-[#7EA88B]">
@@ -402,11 +402,11 @@ export const CalendarTodoView: React.FC<Props> = ({ onOpenOrders }) => {
       {/* Calendar Grid + Selected Day Agenda */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Monthly Calendar */}
-        <section className="lg:col-span-7 bg-white dark:bg-[#292427] border border-[#EEE7E8] dark:border-[#393236] rounded-xl overflow-hidden shadow-xs">
-          <div className="px-5 py-4 border-b border-[#EEE7E8] dark:border-[#393236] flex items-center justify-between gap-3">
+        <section className="lg:col-span-7 bg-white dark:bg-[#292427] border border-[#F5D6E3] dark:border-[#393236] rounded-xl overflow-hidden shadow-xs">
+          <div className="px-5 py-4 border-b border-[#F5D6E3] dark:border-[#393236] flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5 min-w-0">
-              <CalendarIcon className="w-4 h-4 text-[#B76E79] dark:text-[#D99AA7] shrink-0" />
-              <h2 className="text-base font-semibold text-[#30282B] dark:text-[#F5EFF1] capitalize truncate">
+              <CalendarIcon className="w-4 h-4 text-[#D6407E] dark:text-[#D99AA7] shrink-0" />
+              <h2 className="text-base font-semibold text-[#361E28] dark:text-[#F5EFF1] capitalize truncate">
                 {formatMonthTitle(viewYearMonth.year, viewYearMonth.month, lang)}
               </h2>
             </div>
@@ -415,7 +415,7 @@ export const CalendarTodoView: React.FC<Props> = ({ onOpenOrders }) => {
               <button
                 type="button"
                 onClick={jumpToToday}
-                className="min-h-[34px] px-3 py-1 rounded-lg border border-[#EEE7E8] dark:border-[#393236] bg-[#FAF8F7] dark:bg-[#211E20] text-xs font-semibold text-[#30282B] dark:text-[#F5EFF1] hover:bg-[#F8EEF0] dark:hover:bg-[#332D30] transition-colors whitespace-nowrap"
+                className="min-h-[34px] px-3 py-1 rounded-lg border border-[#F5D6E3] dark:border-[#393236] bg-[#FFF7FA] dark:bg-[#211E20] text-xs font-semibold text-[#361E28] dark:text-[#F5EFF1] hover:bg-[#FFEFF5] dark:hover:bg-[#332D30] transition-colors whitespace-nowrap"
               >
                 {t.calendar.today}
               </button>
@@ -423,7 +423,7 @@ export const CalendarTodoView: React.FC<Props> = ({ onOpenOrders }) => {
                 type="button"
                 onClick={() => shiftMonth(-1)}
                 aria-label="Previous month"
-                className="min-h-[34px] min-w-[34px] inline-flex items-center justify-center rounded-lg border border-[#EEE7E8] dark:border-[#393236] bg-white dark:bg-[#211E20] text-[#82767A] dark:text-[#B5A8AD] hover:text-[#30282B] dark:hover:text-[#F5EFF1] hover:bg-[#FAF8F7] dark:hover:bg-[#332D30]"
+                className="min-h-[34px] min-w-[34px] inline-flex items-center justify-center rounded-lg border border-[#F5D6E3] dark:border-[#393236] bg-white dark:bg-[#211E20] text-[#7E5C6B] dark:text-[#B5A8AD] hover:text-[#361E28] dark:hover:text-[#F5EFF1] hover:bg-[#FFF7FA] dark:hover:bg-[#332D30]"
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
@@ -431,7 +431,7 @@ export const CalendarTodoView: React.FC<Props> = ({ onOpenOrders }) => {
                 type="button"
                 onClick={() => shiftMonth(1)}
                 aria-label="Next month"
-                className="min-h-[34px] min-w-[34px] inline-flex items-center justify-center rounded-lg border border-[#EEE7E8] dark:border-[#393236] bg-white dark:bg-[#211E20] text-[#82767A] dark:text-[#B5A8AD] hover:text-[#30282B] dark:hover:text-[#F5EFF1] hover:bg-[#FAF8F7] dark:hover:bg-[#332D30]"
+                className="min-h-[34px] min-w-[34px] inline-flex items-center justify-center rounded-lg border border-[#F5D6E3] dark:border-[#393236] bg-white dark:bg-[#211E20] text-[#7E5C6B] dark:text-[#B5A8AD] hover:text-[#361E28] dark:hover:text-[#F5EFF1] hover:bg-[#FFF7FA] dark:hover:bg-[#332D30]"
               >
                 <ChevronRight className="w-4 h-4" />
               </button>
@@ -444,7 +444,7 @@ export const CalendarTodoView: React.FC<Props> = ({ onOpenOrders }) => {
               {t.calendar.weekdays.map((wd) => (
                 <div
                   key={wd}
-                  className="text-center text-[11px] font-semibold text-[#82767A] dark:text-[#B5A8AD] py-1"
+                  className="text-center text-[11px] font-semibold text-[#7E5C6B] dark:text-[#B5A8AD] py-1"
                 >
                   {wd}
                 </div>
@@ -491,24 +491,24 @@ export const CalendarTodoView: React.FC<Props> = ({ onOpenOrders }) => {
                     onClick={() => setSelectedDate(cell.iso)}
                     className={`min-h-[68px] sm:min-h-[86px] p-1.5 rounded-xl border text-left flex flex-col justify-between transition-colors ${
                       isSelected
-                        ? 'border-[#B76E79] dark:border-[#D99AA7] bg-[#F8EEF0]/80 dark:bg-[#D99AA7]/15'
+                        ? 'border-[#F168A0] dark:border-[#D99AA7] bg-[#FFEFF5]/80 dark:bg-[#D99AA7]/15'
                         : isToday
-                        ? 'border-[#D9A5AD] dark:border-[#D99AA7]/50 bg-[#FAF8F7] dark:bg-[#211E20]'
-                        : 'border-[#EEE7E8]/80 dark:border-[#393236]/80 bg-white dark:bg-[#292427] hover:bg-[#FAF8F7] dark:hover:bg-[#332D30]'
+                        ? 'border-[#F5A4C7] dark:border-[#D99AA7]/50 bg-[#FFF7FA] dark:bg-[#211E20]'
+                        : 'border-[#F5D6E3]/80 dark:border-[#393236]/80 bg-white dark:bg-[#292427] hover:bg-[#FFF7FA] dark:hover:bg-[#332D30]'
                     } ${!cell.inMonth ? 'opacity-45' : ''}`}
                   >
                     <div className="flex items-center justify-between w-full">
                       <span
                         className={`text-xs font-mono tabular-nums font-semibold leading-none ${
                           isToday
-                            ? 'text-[#B76E79] dark:text-[#D99AA7]'
-                            : 'text-[#30282B] dark:text-[#F5EFF1]'
+                            ? 'text-[#D6407E] dark:text-[#D99AA7]'
+                            : 'text-[#361E28] dark:text-[#F5EFF1]'
                         }`}
                       >
                         {cell.day}
                       </span>
                       {totalCount > 0 && (
-                        <span className="text-[10px] font-mono tabular-nums font-semibold text-[#82767A] dark:text-[#B5A8AD]">
+                        <span className="text-[10px] font-mono tabular-nums font-semibold text-[#7E5C6B] dark:text-[#B5A8AD]">
                           {totalCount}
                         </span>
                       )}
@@ -522,17 +522,17 @@ export const CalendarTodoView: React.FC<Props> = ({ onOpenOrders }) => {
                             chip.tone === 'sage'
                               ? 'bg-[#648B70]/15 text-[#648B70] dark:bg-[#7EA88B]/20 dark:text-[#7EA88B]'
                               : chip.tone === 'rose'
-                              ? 'bg-[#B76E79]/15 text-[#B76E79] dark:bg-[#D99AA7]/20 dark:text-[#D99AA7]'
+                              ? 'bg-[#F168A0]/15 text-[#D6407E] dark:bg-[#D99AA7]/20 dark:text-[#D99AA7]'
                               : chip.tone === 'amber'
                               ? 'bg-[#C49355]/15 text-[#C49355] dark:bg-[#D8AC72]/20 dark:text-[#D8AC72]'
-                              : 'bg-[#EEE7E8]/80 text-[#30282B] dark:bg-[#332D30] dark:text-[#F5EFF1]'
+                              : 'bg-[#F5D6E3]/80 text-[#361E28] dark:bg-[#332D30] dark:text-[#F5EFF1]'
                           }`}
                         >
                           {chip.text}
                         </div>
                       ))}
                       {previewChips.length > 2 && (
-                        <div className="text-[10px] font-mono text-[#82767A] dark:text-[#B5A8AD] px-0.5">
+                        <div className="text-[10px] font-mono text-[#7E5C6B] dark:text-[#B5A8AD] px-0.5">
                           +{previewChips.length - 2}
                         </div>
                       )}
@@ -545,22 +545,22 @@ export const CalendarTodoView: React.FC<Props> = ({ onOpenOrders }) => {
         </section>
 
         {/* Selected Day Schedule & To-Do List */}
-        <section className="lg:col-span-5 bg-white dark:bg-[#292427] border border-[#EEE7E8] dark:border-[#393236] rounded-xl overflow-hidden shadow-xs">
-          <div className="px-5 py-4 border-b border-[#EEE7E8] dark:border-[#393236] flex items-center justify-between gap-2">
+        <section className="lg:col-span-5 bg-white dark:bg-[#292427] border border-[#F5D6E3] dark:border-[#393236] rounded-xl overflow-hidden shadow-xs">
+          <div className="px-5 py-4 border-b border-[#F5D6E3] dark:border-[#393236] flex items-center justify-between gap-2">
             <div className="min-w-0">
-              <div className="text-xs font-mono text-[#B76E79] dark:text-[#D99AA7] font-semibold">
+              <div className="text-xs font-mono text-[#D6407E] dark:text-[#D99AA7] font-semibold">
                 {formatDateDDMMYYYY(selectedDate)}
               </div>
-              <h2 className="text-sm font-semibold text-[#30282B] dark:text-[#F5EFF1] capitalize truncate">
+              <h2 className="text-sm font-semibold text-[#361E28] dark:text-[#F5EFF1] capitalize truncate">
                 {formatSelectedDayHeading(selectedDate, lang)}
               </h2>
             </div>
             <button
               type="button"
               onClick={() => openNewTodo(selectedDate)}
-              className="min-h-[36px] inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#EEE7E8] dark:border-[#393236] bg-[#FAF8F7] dark:bg-[#211E20] text-xs font-semibold text-[#30282B] dark:text-[#F5EFF1] hover:bg-[#F8EEF0] dark:hover:bg-[#332D30] whitespace-nowrap shrink-0"
+              className="min-h-[36px] inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#F5D6E3] dark:border-[#393236] bg-[#FFF7FA] dark:bg-[#211E20] text-xs font-semibold text-[#361E28] dark:text-[#F5EFF1] hover:bg-[#FFEFF5] dark:hover:bg-[#332D30] whitespace-nowrap shrink-0"
             >
-              <Plus className="w-3.5 h-3.5 text-[#B76E79] dark:text-[#D99AA7]" />
+              <Plus className="w-3.5 h-3.5 text-[#D6407E] dark:text-[#D99AA7]" />
               {t.calendar.addTodo}
             </button>
           </div>
@@ -568,7 +568,7 @@ export const CalendarTodoView: React.FC<Props> = ({ onOpenOrders }) => {
           <div className="p-5 space-y-5">
             {selectedOrders.length === 0 && selectedTodos.length === 0 ? (
               <div className="py-8 text-center space-y-2">
-                <p className="text-sm text-[#82767A] dark:text-[#B5A8AD]">{t.calendar.noScheduleForDay}</p>
+                <p className="text-sm text-[#7E5C6B] dark:text-[#B5A8AD]">{t.calendar.noScheduleForDay}</p>
               </div>
             ) : (
               <>
@@ -576,13 +576,13 @@ export const CalendarTodoView: React.FC<Props> = ({ onOpenOrders }) => {
                 {selectedOrders.length > 0 && (
                   <div className="space-y-3">
                     <div className="flex items-center justify-between">
-                      <h3 className="text-xs font-semibold text-[#82767A] dark:text-[#B5A8AD]">
+                      <h3 className="text-xs font-semibold text-[#7E5C6B] dark:text-[#B5A8AD]">
                         {t.calendar.deliveriesLabel} ({selectedOrders.length})
                       </h3>
                       <button
                         type="button"
                         onClick={onOpenOrders}
-                        className="text-xs font-semibold text-[#B76E79] dark:text-[#D99AA7] hover:underline"
+                        className="text-xs font-semibold text-[#D6407E] dark:text-[#D99AA7] hover:underline"
                       >
                         {t.calendar.viewOrder}
                       </button>
@@ -594,33 +594,33 @@ export const CalendarTodoView: React.FC<Props> = ({ onOpenOrders }) => {
                         return (
                           <div
                             key={ord.id}
-                            className="p-3.5 rounded-xl border border-[#EEE7E8] dark:border-[#393236] bg-[#FAF8F7]/70 dark:bg-[#211E20] space-y-2.5"
+                            className="p-3.5 rounded-xl border border-[#F5D6E3] dark:border-[#393236] bg-[#FFF7FA]/70 dark:bg-[#211E20] space-y-2.5"
                           >
                             <div className="flex items-start justify-between gap-2">
                               <div className="min-w-0">
-                                <div className="flex items-center gap-2 text-xs font-mono font-semibold text-[#B76E79] dark:text-[#D99AA7]">
+                                <div className="flex items-center gap-2 text-xs font-mono font-semibold text-[#D6407E] dark:text-[#D99AA7]">
                                   <Clock className="w-3.5 h-3.5 shrink-0" />
                                   <span>{ord.dueTime ? `${ord.dueTime} WIB` : t.calendar.timeNotSet}</span>
-                                  <span className="text-[#82767A] dark:text-[#B5A8AD]">·</span>
-                                  <span className="text-[#30282B] dark:text-[#F5EFF1]">{ord.orderNumber}</span>
+                                  <span className="text-[#7E5C6B] dark:text-[#B5A8AD]">·</span>
+                                  <span className="text-[#361E28] dark:text-[#F5EFF1]">{ord.orderNumber}</span>
                                 </div>
-                                <div className="text-sm font-semibold text-[#30282B] dark:text-[#F5EFF1] mt-1">
+                                <div className="text-sm font-semibold text-[#361E28] dark:text-[#F5EFF1] mt-1">
                                   {ord.customerName}
                                 </div>
                                 {cust?.address && (
-                                  <div className="flex items-start gap-1 text-xs text-[#82767A] dark:text-[#B5A8AD] mt-0.5">
+                                  <div className="flex items-start gap-1 text-xs text-[#7E5C6B] dark:text-[#B5A8AD] mt-0.5">
                                     <MapPin className="w-3 h-3 shrink-0 mt-0.5" />
                                     <span className="line-clamp-2">{cust.address}</span>
                                   </div>
                                 )}
                               </div>
-                              <div className="text-right font-mono tabular-nums text-xs font-semibold text-[#30282B] dark:text-[#F5EFF1] shrink-0">
+                              <div className="text-right font-mono tabular-nums text-xs font-semibold text-[#361E28] dark:text-[#F5EFF1] shrink-0">
                                 {formatIDR(ord.totalAmount)}
                               </div>
                             </div>
 
                             {ord.items.length > 0 && (
-                              <div className="text-xs text-[#82767A] dark:text-[#B5A8AD]">
+                              <div className="text-xs text-[#7E5C6B] dark:text-[#B5A8AD]">
                                 {ord.items.map((it) => `${it.quantity}x ${it.name}`).join(' · ')}
                               </div>
                             )}
@@ -637,8 +637,8 @@ export const CalendarTodoView: React.FC<Props> = ({ onOpenOrders }) => {
 
                 {/* Studio To-Do Checklist */}
                 {selectedTodos.length > 0 && (
-                  <div className="space-y-2.5 pt-2 border-t border-[#EEE7E8] dark:border-[#393236]">
-                    <h3 className="text-xs font-semibold text-[#82767A] dark:text-[#B5A8AD]">
+                  <div className="space-y-2.5 pt-2 border-t border-[#F5D6E3] dark:border-[#393236]">
+                    <h3 className="text-xs font-semibold text-[#7E5C6B] dark:text-[#B5A8AD]">
                       {t.calendar.tasksLabel} ({selectedTodos.length})
                     </h3>
                     <div className="space-y-2">
@@ -647,7 +647,7 @@ export const CalendarTodoView: React.FC<Props> = ({ onOpenOrders }) => {
                         return (
                           <div
                             key={td.id}
-                            className="flex items-start gap-3 p-3 rounded-xl border border-[#EEE7E8] dark:border-[#393236] bg-white dark:bg-[#211E20]"
+                            className="flex items-start gap-3 p-3 rounded-xl border border-[#F5D6E3] dark:border-[#393236] bg-white dark:bg-[#211E20]"
                           >
                             <button
                               type="button"
@@ -656,7 +656,7 @@ export const CalendarTodoView: React.FC<Props> = ({ onOpenOrders }) => {
                               className={`mt-0.5 w-5 h-5 rounded-md border flex items-center justify-center shrink-0 transition-colors ${
                                 td.completed
                                   ? 'bg-[#648B70] border-[#648B70] text-white dark:bg-[#7EA88B] dark:border-[#7EA88B] dark:text-[#191719]'
-                                  : 'border-[#D9A5AD] dark:border-[#B5A8AD] hover:border-[#B76E79]'
+                                  : 'border-[#F5A4C7] dark:border-[#B5A8AD] hover:border-[#F168A0]'
                               }`}
                             >
                               {td.completed && <Check className="w-3.5 h-3.5" />}
@@ -666,25 +666,25 @@ export const CalendarTodoView: React.FC<Props> = ({ onOpenOrders }) => {
                               <div
                                 className={`text-sm font-medium ${
                                   td.completed
-                                    ? 'line-through text-[#82767A] dark:text-[#B5A8AD]'
-                                    : 'text-[#30282B] dark:text-[#F5EFF1]'
+                                    ? 'line-through text-[#7E5C6B] dark:text-[#B5A8AD]'
+                                    : 'text-[#361E28] dark:text-[#F5EFF1]'
                                 }`}
                               >
                                 {td.title}
                               </div>
-                              <div className="flex flex-wrap items-center gap-2 text-xs text-[#82767A] dark:text-[#B5A8AD] mt-0.5 font-mono">
+                              <div className="flex flex-wrap items-center gap-2 text-xs text-[#7E5C6B] dark:text-[#B5A8AD] mt-0.5 font-mono">
                                 {td.dueTime && <span>{td.dueTime} WIB</span>}
                                 {linkedOrder && (
                                   <>
                                     {td.dueTime && <span>·</span>}
-                                    <span className="text-[#B76E79] dark:text-[#D99AA7]">
+                                    <span className="text-[#D6407E] dark:text-[#D99AA7]">
                                       {linkedOrder.orderNumber} ({linkedOrder.customerName})
                                     </span>
                                   </>
                                 )}
                               </div>
                               {td.notes && (
-                                <p className="text-xs text-[#82767A] dark:text-[#B5A8AD] mt-1">{td.notes}</p>
+                                <p className="text-xs text-[#7E5C6B] dark:text-[#B5A8AD] mt-1">{td.notes}</p>
                               )}
                             </div>
 
@@ -693,7 +693,7 @@ export const CalendarTodoView: React.FC<Props> = ({ onOpenOrders }) => {
                                 type="button"
                                 onClick={() => openEditTodo(td)}
                                 aria-label={t.common.edit}
-                                className="min-h-[32px] min-w-[32px] inline-flex items-center justify-center rounded-lg text-[#82767A] dark:text-[#B5A8AD] hover:text-[#30282B] dark:hover:text-[#F5EFF1] hover:bg-[#FAF8F7] dark:hover:bg-[#332D30]"
+                                className="min-h-[32px] min-w-[32px] inline-flex items-center justify-center rounded-lg text-[#7E5C6B] dark:text-[#B5A8AD] hover:text-[#361E28] dark:hover:text-[#F5EFF1] hover:bg-[#FFF7FA] dark:hover:bg-[#332D30]"
                               >
                                 <Edit2 className="w-3.5 h-3.5" />
                               </button>
@@ -701,7 +701,7 @@ export const CalendarTodoView: React.FC<Props> = ({ onOpenOrders }) => {
                                 type="button"
                                 onClick={() => deleteRecord('todos', td.id)}
                                 aria-label={t.common.delete}
-                                className="min-h-[32px] min-w-[32px] inline-flex items-center justify-center rounded-lg text-[#C76D76] dark:text-[#DF8790] hover:bg-[#F8EEF0] dark:hover:bg-[#332D30]"
+                                className="min-h-[32px] min-w-[32px] inline-flex items-center justify-center rounded-lg text-[#D9486E] dark:text-[#DF8790] hover:bg-[#FFEFF5] dark:hover:bg-[#332D30]"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
                               </button>
@@ -719,26 +719,26 @@ export const CalendarTodoView: React.FC<Props> = ({ onOpenOrders }) => {
       </div>
 
       {/* Upcoming Chronological Schedule Table */}
-      <section className="bg-white dark:bg-[#292427] border border-[#EEE7E8] dark:border-[#393236] rounded-xl overflow-hidden shadow-xs">
-        <div className="px-5 py-4 border-b border-[#EEE7E8] dark:border-[#393236] flex items-center justify-between">
-          <h2 className="text-base font-semibold text-[#30282B] dark:text-[#F5EFF1]">
+      <section className="bg-white dark:bg-[#292427] border border-[#F5D6E3] dark:border-[#393236] rounded-xl overflow-hidden shadow-xs">
+        <div className="px-5 py-4 border-b border-[#F5D6E3] dark:border-[#393236] flex items-center justify-between">
+          <h2 className="text-base font-semibold text-[#361E28] dark:text-[#F5EFF1]">
             {t.calendar.upcomingLabel}
           </h2>
         </div>
 
         {upcomingFeed.length === 0 ? (
-          <div className="p-8 text-center text-sm text-[#82767A] dark:text-[#B5A8AD]">
+          <div className="p-8 text-center text-sm text-[#7E5C6B] dark:text-[#B5A8AD]">
             {t.calendar.noUpcoming}
           </div>
         ) : (
-          <div className="divide-y divide-[#EEE7E8] dark:divide-[#393236]">
+          <div className="divide-y divide-[#F5D6E3] dark:divide-[#393236]">
             {upcomingFeed.map((entry) => {
               if (entry.kind === 'order') {
                 const ord = entry.order;
                 return (
                   <div
                     key={`ord_${ord.id}`}
-                    className="px-5 py-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-3 hover:bg-[#F8EEF0]/50 dark:hover:bg-[#D99AA7]/5 transition-colors"
+                    className="px-5 py-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-3 hover:bg-[#FFEFF5]/50 dark:hover:bg-[#D99AA7]/5 transition-colors"
                   >
                     <div className="flex items-start gap-3 min-w-0">
                       <button
@@ -748,26 +748,26 @@ export const CalendarTodoView: React.FC<Props> = ({ onOpenOrders }) => {
                           const [y, m] = entry.date.split('-').map(Number);
                           if (y && m) setViewYearMonth({ year: y, month: m - 1 });
                         }}
-                        className="px-2.5 py-1.5 rounded-lg bg-[#FAF8F7] dark:bg-[#211E20] border border-[#EEE7E8] dark:border-[#393236] text-left shrink-0"
+                        className="px-2.5 py-1.5 rounded-lg bg-[#FFF7FA] dark:bg-[#211E20] border border-[#F5D6E3] dark:border-[#393236] text-left shrink-0"
                       >
-                        <div className="text-xs font-mono tabular-nums font-semibold text-[#30282B] dark:text-[#F5EFF1]">
+                        <div className="text-xs font-mono tabular-nums font-semibold text-[#361E28] dark:text-[#F5EFF1]">
                           {formatDateDDMMYYYY(entry.date)}
                         </div>
-                        <div className="text-[11px] font-mono tabular-nums text-[#B76E79] dark:text-[#D99AA7]">
+                        <div className="text-[11px] font-mono tabular-nums text-[#D6407E] dark:text-[#D99AA7]">
                           {ord.dueTime ? `${ord.dueTime} WIB` : t.calendar.timeNotSet}
                         </div>
                       </button>
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2 text-xs">
-                          <span className="font-mono font-semibold text-[#30282B] dark:text-[#F5EFF1]">
+                          <span className="font-mono font-semibold text-[#361E28] dark:text-[#F5EFF1]">
                             {ord.orderNumber}
                           </span>
-                          <span className="text-[#82767A] dark:text-[#B5A8AD]">·</span>
-                          <span className="font-semibold text-[#30282B] dark:text-[#F5EFF1]">
+                          <span className="text-[#7E5C6B] dark:text-[#B5A8AD]">·</span>
+                          <span className="font-semibold text-[#361E28] dark:text-[#F5EFF1]">
                             {ord.customerName}
                           </span>
                         </div>
-                        <div className="text-xs text-[#82767A] dark:text-[#B5A8AD] mt-0.5 truncate">
+                        <div className="text-xs text-[#7E5C6B] dark:text-[#B5A8AD] mt-0.5 truncate">
                           {ord.items.map((it) => `${it.quantity}x ${it.name}`).join(' · ') || formatIDR(ord.totalAmount)}
                         </div>
                       </div>
@@ -782,7 +782,7 @@ export const CalendarTodoView: React.FC<Props> = ({ onOpenOrders }) => {
               return (
                 <div
                   key={`td_${td.id}`}
-                  className="px-5 py-3.5 flex items-center justify-between gap-3 hover:bg-[#F8EEF0]/50 dark:hover:bg-[#D99AA7]/5 transition-colors"
+                  className="px-5 py-3.5 flex items-center justify-between gap-3 hover:bg-[#FFEFF5]/50 dark:hover:bg-[#D99AA7]/5 transition-colors"
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <button
@@ -792,7 +792,7 @@ export const CalendarTodoView: React.FC<Props> = ({ onOpenOrders }) => {
                       className={`w-5 h-5 rounded-md border flex items-center justify-center shrink-0 transition-colors ${
                         td.completed
                           ? 'bg-[#648B70] border-[#648B70] text-white dark:bg-[#7EA88B] dark:border-[#7EA88B] dark:text-[#191719]'
-                          : 'border-[#D9A5AD] dark:border-[#B5A8AD] hover:border-[#B76E79]'
+                          : 'border-[#F5A4C7] dark:border-[#B5A8AD] hover:border-[#F168A0]'
                       }`}
                     >
                       {td.completed && <CheckCircle2 className="w-3.5 h-3.5" />}
@@ -801,13 +801,13 @@ export const CalendarTodoView: React.FC<Props> = ({ onOpenOrders }) => {
                       <div
                         className={`text-sm font-medium truncate ${
                           td.completed
-                            ? 'line-through text-[#82767A] dark:text-[#B5A8AD]'
-                            : 'text-[#30282B] dark:text-[#F5EFF1]'
+                            ? 'line-through text-[#7E5C6B] dark:text-[#B5A8AD]'
+                            : 'text-[#361E28] dark:text-[#F5EFF1]'
                         }`}
                       >
                         {td.title}
                       </div>
-                      <div className="text-xs font-mono tabular-nums text-[#82767A] dark:text-[#B5A8AD]">
+                      <div className="text-xs font-mono tabular-nums text-[#7E5C6B] dark:text-[#B5A8AD]">
                         {formatDateDDMMYYYY(td.dueDate)} {td.dueTime ? `· ${td.dueTime} WIB` : ''}
                       </div>
                     </div>
@@ -817,7 +817,7 @@ export const CalendarTodoView: React.FC<Props> = ({ onOpenOrders }) => {
                       type="button"
                       onClick={() => openEditTodo(td)}
                       aria-label={t.common.edit}
-                      className="min-h-[34px] min-w-[34px] inline-flex items-center justify-center rounded-lg text-[#82767A] dark:text-[#B5A8AD] hover:bg-[#FAF8F7] dark:hover:bg-[#332D30]"
+                      className="min-h-[34px] min-w-[34px] inline-flex items-center justify-center rounded-lg text-[#7E5C6B] dark:text-[#B5A8AD] hover:bg-[#FFF7FA] dark:hover:bg-[#332D30]"
                     >
                       <Edit2 className="w-3.5 h-3.5" />
                     </button>
@@ -831,27 +831,27 @@ export const CalendarTodoView: React.FC<Props> = ({ onOpenOrders }) => {
 
       {/* Add / Edit To-Do Modal */}
       {editingTodo && (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#30282B]/40 dark:bg-black/60 backdrop-blur-xs p-0 sm:p-4">
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#361E28]/40 dark:bg-black/60 backdrop-blur-xs p-0 sm:p-4">
           <form
             onSubmit={handleSaveTodo}
-            className="w-full sm:max-w-lg bg-white dark:bg-[#292427] rounded-t-2xl sm:rounded-2xl border border-[#EEE7E8] dark:border-[#393236] p-6 space-y-4 shadow-xl"
+            className="w-full sm:max-w-lg bg-white dark:bg-[#292427] rounded-t-2xl sm:rounded-2xl border border-[#F5D6E3] dark:border-[#393236] p-6 space-y-4 shadow-xl"
           >
             <div className="flex items-center justify-between">
-              <h2 className="text-lg font-semibold text-[#30282B] dark:text-[#F5EFF1]">
+              <h2 className="text-lg font-semibold text-[#361E28] dark:text-[#F5EFF1]">
                 {isNewTodo ? t.calendar.addTodo : t.calendar.editTodo}
               </h2>
               <button
                 type="button"
                 onClick={() => setEditingTodo(null)}
                 aria-label={t.common.close}
-                className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg text-[#82767A] dark:text-[#B5A8AD] hover:bg-[#FAF8F7] dark:hover:bg-[#211E20]"
+                className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg text-[#7E5C6B] dark:text-[#B5A8AD] hover:bg-[#FFF7FA] dark:hover:bg-[#211E20]"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#30282B] dark:text-[#F5EFF1] mb-1">
+              <label className="block text-xs font-medium text-[#361E28] dark:text-[#F5EFF1] mb-1">
                 {t.calendar.todoTitle} *
               </label>
               <input
@@ -866,7 +866,7 @@ export const CalendarTodoView: React.FC<Props> = ({ onOpenOrders }) => {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-medium text-[#30282B] dark:text-[#F5EFF1] mb-1">
+                <label className="block text-xs font-medium text-[#361E28] dark:text-[#F5EFF1] mb-1">
                   {t.calendar.todoDate} *
                 </label>
                 <input
@@ -878,7 +878,7 @@ export const CalendarTodoView: React.FC<Props> = ({ onOpenOrders }) => {
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-[#30282B] dark:text-[#F5EFF1] mb-1">
+                <label className="block text-xs font-medium text-[#361E28] dark:text-[#F5EFF1] mb-1">
                   {t.calendar.todoTime}
                 </label>
                 <input
@@ -891,7 +891,7 @@ export const CalendarTodoView: React.FC<Props> = ({ onOpenOrders }) => {
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#30282B] dark:text-[#F5EFF1] mb-1">
+              <label className="block text-xs font-medium text-[#361E28] dark:text-[#F5EFF1] mb-1">
                 {t.calendar.linkedOrder}
               </label>
               <select
@@ -909,28 +909,28 @@ export const CalendarTodoView: React.FC<Props> = ({ onOpenOrders }) => {
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#30282B] dark:text-[#F5EFF1] mb-1">
+              <label className="block text-xs font-medium text-[#361E28] dark:text-[#F5EFF1] mb-1">
                 {t.common.notes}
               </label>
               <textarea
                 rows={2}
                 value={editingTodo.notes || ''}
                 onChange={(e) => setEditingTodo({ ...editingTodo, notes: e.target.value })}
-                className="w-full px-3 py-2 text-sm bg-white dark:bg-[#191719] border border-[#EEE7E8] dark:border-[#393236] text-[#30282B] dark:text-[#F5EFF1] rounded-xl focus:outline-none focus:border-[#B76E79] dark:focus:border-[#D99AA7]"
+                className="w-full px-3 py-2 text-sm bg-white dark:bg-[#191719] border border-[#F5D6E3] dark:border-[#393236] text-[#361E28] dark:text-[#F5EFF1] rounded-xl focus:outline-none focus:border-[#F168A0] dark:focus:border-[#D99AA7]"
               />
             </div>
 
-            <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#EEE7E8] dark:border-[#393236]">
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#F5D6E3] dark:border-[#393236]">
               <button
                 type="button"
                 onClick={() => setEditingTodo(null)}
-                className="min-h-[44px] px-4 py-2 rounded-xl border border-[#EEE7E8] dark:border-[#393236] bg-white dark:bg-[#292427] text-xs font-semibold text-[#30282B] dark:text-[#F5EFF1] hover:bg-[#FAF8F7] dark:hover:bg-[#332D30]"
+                className="min-h-[44px] px-4 py-2 rounded-xl border border-[#F5D6E3] dark:border-[#393236] bg-white dark:bg-[#292427] text-xs font-semibold text-[#361E28] dark:text-[#F5EFF1] hover:bg-[#FFF7FA] dark:hover:bg-[#332D30]"
               >
                 {t.common.cancel}
               </button>
               <button
                 type="submit"
-                className="min-h-[44px] px-5 py-2 rounded-xl bg-[#B76E79] text-white text-xs font-semibold hover:bg-[#A35E69] dark:bg-[#D99AA7] dark:text-[#191719] dark:hover:bg-[#C88896]"
+                className="min-h-[44px] px-5 py-2 rounded-xl bg-[#F168A0] text-white text-xs font-semibold hover:bg-[#D94B86] dark:bg-[#D99AA7] dark:text-[#191719] dark:hover:bg-[#C88896]"
               >
                 {t.common.save}
               </button>

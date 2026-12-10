@@ -70,21 +70,21 @@ export const IngredientsView: React.FC = () => {
   };
 
   const inputCls =
-    'w-full min-h-[42px] px-3 py-2 text-sm bg-white dark:bg-[#191719] border border-[#EEE7E8] dark:border-[#393236] text-[#30282B] dark:text-[#F5EFF1] placeholder:text-[#82767A] dark:placeholder:text-[#B5A8AD] rounded-xl focus:outline-none focus:border-[#B76E79] dark:focus:border-[#D99AA7]';
+    'w-full min-h-[42px] px-3 py-2 text-sm bg-white dark:bg-[#191719] border border-[#F5D6E3] dark:border-[#393236] text-[#361E28] dark:text-[#F5EFF1] placeholder:text-[#7E5C6B] dark:placeholder:text-[#B5A8AD] rounded-xl focus:outline-none focus:border-[#F168A0] dark:focus:border-[#D99AA7]';
 
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-[#30282B] dark:text-[#F5EFF1]">
+          <h1 className="text-2xl font-bold tracking-tight text-[#361E28] dark:text-[#F5EFF1]">
             {t.ingredients.title}
           </h1>
-          <p className="text-sm text-[#82767A] dark:text-[#B5A8AD] mt-0.5">{t.ingredients.subtitle}</p>
+          <p className="text-sm text-[#7E5C6B] dark:text-[#B5A8AD] mt-0.5">{t.ingredients.subtitle}</p>
         </div>
         <button
           type="button"
           onClick={openNew}
-          className="min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-[#B76E79] text-white text-xs font-semibold hover:bg-[#A35E69] dark:bg-[#D99AA7] dark:text-[#191719] dark:hover:bg-[#C88896] transition-colors whitespace-nowrap shadow-2xs"
+          className="min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-[#F168A0] text-white text-xs font-semibold hover:bg-[#D94B86] dark:bg-[#D99AA7] dark:text-[#191719] dark:hover:bg-[#C88896] transition-colors whitespace-nowrap shadow-2xs"
         >
           <Plus className="w-4 h-4" />
           {t.ingredients.addIngredient}
@@ -94,24 +94,24 @@ export const IngredientsView: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-3 flex-1">
           <div className="relative flex-1 max-w-sm">
-            <Search className="w-4 h-4 text-[#82767A] dark:text-[#B5A8AD] absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-[#7E5C6B] dark:text-[#B5A8AD] absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder={t.common.search}
-              className="w-full min-h-[42px] pl-9 pr-3 py-2 text-sm bg-white dark:bg-[#292427] border border-[#EEE7E8] dark:border-[#393236] text-[#30282B] dark:text-[#F5EFF1] placeholder:text-[#82767A] dark:placeholder:text-[#B5A8AD] rounded-xl focus:outline-none focus:border-[#B76E79] dark:focus:border-[#D99AA7]"
+              className="w-full min-h-[42px] pl-9 pr-3 py-2 text-sm bg-white dark:bg-[#292427] border border-[#F5D6E3] dark:border-[#393236] text-[#361E28] dark:text-[#F5EFF1] placeholder:text-[#7E5C6B] dark:placeholder:text-[#B5A8AD] rounded-xl focus:outline-none focus:border-[#F168A0] dark:focus:border-[#D99AA7]"
             />
           </div>
 
-          <div className="flex items-center gap-1 p-1 bg-white dark:bg-[#211E20] border border-[#EEE7E8] dark:border-[#393236] rounded-xl">
+          <div className="flex items-center gap-1 p-1 bg-white dark:bg-[#211E20] border border-[#F5D6E3] dark:border-[#393236] rounded-xl">
             <button
               type="button"
               onClick={() => setStockFilter('all')}
               className={`min-h-[34px] px-3 py-1 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap ${
                 stockFilter === 'all'
-                  ? 'bg-[#F8EEF0] dark:bg-[#292427] text-[#B76E79] dark:text-[#D99AA7]'
-                  : 'text-[#82767A] dark:text-[#B5A8AD] hover:text-[#30282B] dark:hover:text-[#F5EFF1]'
+                  ? 'bg-[#FFEFF5] dark:bg-[#292427] text-[#D6407E] dark:text-[#D99AA7]'
+                  : 'text-[#7E5C6B] dark:text-[#B5A8AD] hover:text-[#361E28] dark:hover:text-[#F5EFF1]'
               }`}
             >
               {t.common.all}
@@ -121,8 +121,8 @@ export const IngredientsView: React.FC = () => {
               onClick={() => setStockFilter('low')}
               className={`min-h-[34px] px-3 py-1 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap ${
                 stockFilter === 'low'
-                  ? 'bg-[#F8EEF0] dark:bg-[#292427] text-[#B76E79] dark:text-[#D99AA7]'
-                  : 'text-[#82767A] dark:text-[#B5A8AD] hover:text-[#30282B] dark:hover:text-[#F5EFF1]'
+                  ? 'bg-[#FFEFF5] dark:bg-[#292427] text-[#D6407E] dark:text-[#D99AA7]'
+                  : 'text-[#7E5C6B] dark:text-[#B5A8AD] hover:text-[#361E28] dark:hover:text-[#F5EFF1]'
               }`}
             >
               {t.ingredients.lowStock}
@@ -130,22 +130,22 @@ export const IngredientsView: React.FC = () => {
           </div>
         </div>
 
-        <div className="text-xs text-[#82767A] dark:text-[#B5A8AD] font-mono tabular-nums">
+        <div className="text-xs text-[#7E5C6B] dark:text-[#B5A8AD] font-mono tabular-nums">
           {t.ingredients.stockValue}:{' '}
-          <span className="font-semibold text-[#30282B] dark:text-[#F5EFF1]">{formatIDR(totalInventoryValue)}</span>
+          <span className="font-semibold text-[#361E28] dark:text-[#F5EFF1]">{formatIDR(totalInventoryValue)}</span>
         </div>
       </div>
 
-      <div className="bg-white dark:bg-[#292427] border border-[#EEE7E8] dark:border-[#393236] rounded-xl overflow-hidden shadow-xs">
+      <div className="bg-white dark:bg-[#292427] border border-[#F5D6E3] dark:border-[#393236] rounded-xl overflow-hidden shadow-xs">
         {filtered.length === 0 ? (
           <div className="p-10 text-center space-y-2">
-            <p className="text-sm font-medium text-[#30282B] dark:text-[#F5EFF1]">{t.common.noData}</p>
-            <p className="text-xs text-[#82767A] dark:text-[#B5A8AD] max-w-md mx-auto">{t.ingredients.emptyHint}</p>
+            <p className="text-sm font-medium text-[#361E28] dark:text-[#F5EFF1]">{t.common.noData}</p>
+            <p className="text-xs text-[#7E5C6B] dark:text-[#B5A8AD] max-w-md mx-auto">{t.ingredients.emptyHint}</p>
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
-              <thead className="bg-[#FAF8F7] dark:bg-[#211E20] text-xs text-[#82767A] dark:text-[#B5A8AD] border-b border-[#EEE7E8] dark:border-[#393236]">
+              <thead className="bg-[#FFF7FA] dark:bg-[#211E20] text-xs text-[#7E5C6B] dark:text-[#B5A8AD] border-b border-[#F5D6E3] dark:border-[#393236]">
                 <tr>
                   <th className="text-left font-medium px-5 py-3">{t.ingredients.name}</th>
                   <th className="text-left font-medium px-3 py-3">{t.ingredients.category}</th>
@@ -155,12 +155,12 @@ export const IngredientsView: React.FC = () => {
                   <th className="text-right font-medium px-5 py-3">{t.common.actions}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#EEE7E8] dark:divide-[#393236]">
+              <tbody className="divide-y divide-[#F5D6E3] dark:divide-[#393236]">
                 {filtered.map((item) => {
                   const isLow = item.stockQty <= item.minStockQty;
                   return (
-                    <tr key={item.id} className="hover:bg-[#F8EEF0]/70 dark:hover:bg-[#D99AA7]/10 transition-colors">
-                      <td className="px-5 py-3 font-medium text-[#30282B] dark:text-[#F5EFF1]">
+                    <tr key={item.id} className="hover:bg-[#FFEFF5]/70 dark:hover:bg-[#D99AA7]/10 transition-colors">
+                      <td className="px-5 py-3 font-medium text-[#361E28] dark:text-[#F5EFF1]">
                         <div>{item.name}</div>
                         {isLow && (
                           <div className="flex items-center gap-1 text-xs text-[#C49355] dark:text-[#D8AC72] mt-0.5">
@@ -169,8 +169,8 @@ export const IngredientsView: React.FC = () => {
                           </div>
                         )}
                       </td>
-                      <td className="px-3 py-3 text-[#82767A] dark:text-[#B5A8AD] text-xs">{item.category || '-'}</td>
-                      <td className="px-3 py-3 text-right font-mono tabular-nums text-[#30282B] dark:text-[#F5EFF1] whitespace-nowrap">
+                      <td className="px-3 py-3 text-[#7E5C6B] dark:text-[#B5A8AD] text-xs">{item.category || '-'}</td>
+                      <td className="px-3 py-3 text-right font-mono tabular-nums text-[#361E28] dark:text-[#F5EFF1] whitespace-nowrap">
                         {formatIDR(item.costPerUnit, item.costPerUnit % 1 !== 0)} / {item.unit}
                       </td>
                       <td className="px-3 py-3 text-right font-mono tabular-nums whitespace-nowrap">
@@ -178,20 +178,20 @@ export const IngredientsView: React.FC = () => {
                           className={
                             isLow
                               ? 'text-[#C49355] dark:text-[#D8AC72] font-semibold'
-                              : 'text-[#30282B] dark:text-[#F5EFF1]'
+                              : 'text-[#361E28] dark:text-[#F5EFF1]'
                           }
                         >
                           {formatNumber(item.stockQty, 2)} {item.unit}
                         </span>
                       </td>
-                      <td className="px-3 py-3 text-xs text-[#82767A] dark:text-[#B5A8AD]">{item.supplier || '-'}</td>
+                      <td className="px-3 py-3 text-xs text-[#7E5C6B] dark:text-[#B5A8AD]">{item.supplier || '-'}</td>
                       <td className="px-5 py-3 text-right whitespace-nowrap">
                         <div className="inline-flex items-center gap-1">
                           <button
                             type="button"
                             onClick={() => openEdit(item)}
                             aria-label={t.common.edit}
-                            className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-lg text-[#82767A] dark:text-[#B5A8AD] hover:text-[#30282B] dark:hover:text-[#F5EFF1] hover:bg-[#FAF8F7] dark:hover:bg-[#332D30]"
+                            className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-lg text-[#7E5C6B] dark:text-[#B5A8AD] hover:text-[#361E28] dark:hover:text-[#F5EFF1] hover:bg-[#FFF7FA] dark:hover:bg-[#332D30]"
                           >
                             <Edit2 className="w-4 h-4" />
                           </button>
@@ -199,7 +199,7 @@ export const IngredientsView: React.FC = () => {
                             type="button"
                             onClick={() => deleteRecord('ingredients', item.id)}
                             aria-label={t.common.delete}
-                            className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-lg text-[#C76D76] dark:text-[#DF8790] hover:bg-[#F8EEF0] dark:hover:bg-[#332D30]"
+                            className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-lg text-[#D9486E] dark:text-[#DF8790] hover:bg-[#FFEFF5] dark:hover:bg-[#332D30]"
                           >
                             <Trash2 className="w-4 h-4" />
                           </button>
@@ -215,20 +215,20 @@ export const IngredientsView: React.FC = () => {
       </div>
 
       {editing && (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#30282B]/40 dark:bg-black/60 backdrop-blur-xs p-0 sm:p-4">
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#361E28]/40 dark:bg-black/60 backdrop-blur-xs p-0 sm:p-4">
           <form
             onSubmit={handleSave}
-            className="w-full sm:max-w-lg bg-white dark:bg-[#292427] rounded-t-2xl sm:rounded-2xl border border-[#EEE7E8] dark:border-[#393236] p-6 space-y-4 max-h-[90vh] overflow-y-auto shadow-xl"
+            className="w-full sm:max-w-lg bg-white dark:bg-[#292427] rounded-t-2xl sm:rounded-2xl border border-[#F5D6E3] dark:border-[#393236] p-6 space-y-4 max-h-[90vh] overflow-y-auto shadow-xl"
           >
             <div className="flex items-center justify-between">
-              <h2 className="text-lg font-semibold text-[#30282B] dark:text-[#F5EFF1]">
+              <h2 className="text-lg font-semibold text-[#361E28] dark:text-[#F5EFF1]">
                 {isNew ? t.ingredients.addIngredient : t.ingredients.editIngredient}
               </h2>
               <button
                 type="button"
                 onClick={() => setEditing(null)}
                 aria-label={t.common.close}
-                className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg text-[#82767A] dark:text-[#B5A8AD] hover:bg-[#FAF8F7] dark:hover:bg-[#211E20]"
+                className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg text-[#7E5C6B] dark:text-[#B5A8AD] hover:bg-[#FFF7FA] dark:hover:bg-[#211E20]"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -236,7 +236,7 @@ export const IngredientsView: React.FC = () => {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="sm:col-span-2">
-                <label className="block text-xs font-medium text-[#30282B] dark:text-[#F5EFF1] mb-1">
+                <label className="block text-xs font-medium text-[#361E28] dark:text-[#F5EFF1] mb-1">
                   {t.ingredients.name} *
                 </label>
                 <input
@@ -249,7 +249,7 @@ export const IngredientsView: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-[#30282B] dark:text-[#F5EFF1] mb-1">
+                <label className="block text-xs font-medium text-[#361E28] dark:text-[#F5EFF1] mb-1">
                   {t.ingredients.category}
                 </label>
                 <input
@@ -261,7 +261,7 @@ export const IngredientsView: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-[#30282B] dark:text-[#F5EFF1] mb-1">
+                <label className="block text-xs font-medium text-[#361E28] dark:text-[#F5EFF1] mb-1">
                   {t.ingredients.unit} *
                 </label>
                 <input
@@ -274,7 +274,7 @@ export const IngredientsView: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-[#30282B] dark:text-[#F5EFF1] mb-1">
+                <label className="block text-xs font-medium text-[#361E28] dark:text-[#F5EFF1] mb-1">
                   {t.ingredients.costPerUnit}
                 </label>
                 <input
@@ -289,7 +289,7 @@ export const IngredientsView: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-[#30282B] dark:text-[#F5EFF1] mb-1">
+                <label className="block text-xs font-medium text-[#361E28] dark:text-[#F5EFF1] mb-1">
                   {t.ingredients.stockQty}
                 </label>
                 <input
@@ -304,7 +304,7 @@ export const IngredientsView: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-[#30282B] dark:text-[#F5EFF1] mb-1">
+                <label className="block text-xs font-medium text-[#361E28] dark:text-[#F5EFF1] mb-1">
                   {t.ingredients.minStockQty}
                 </label>
                 <input
@@ -319,7 +319,7 @@ export const IngredientsView: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-[#30282B] dark:text-[#F5EFF1] mb-1">
+                <label className="block text-xs font-medium text-[#361E28] dark:text-[#F5EFF1] mb-1">
                   {t.ingredients.supplier}
                 </label>
                 <input
@@ -335,13 +335,13 @@ export const IngredientsView: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setEditing(null)}
-                className="min-h-[44px] px-4 py-2 rounded-xl border border-[#EEE7E8] dark:border-[#393236] bg-white dark:bg-[#292427] text-xs font-semibold text-[#30282B] dark:text-[#F5EFF1] hover:bg-[#FAF8F7] dark:hover:bg-[#332D30]"
+                className="min-h-[44px] px-4 py-2 rounded-xl border border-[#F5D6E3] dark:border-[#393236] bg-white dark:bg-[#292427] text-xs font-semibold text-[#361E28] dark:text-[#F5EFF1] hover:bg-[#FFF7FA] dark:hover:bg-[#332D30]"
               >
                 {t.common.cancel}
               </button>
               <button
                 type="submit"
-                className="min-h-[44px] px-5 py-2 rounded-xl bg-[#B76E79] text-white text-xs font-semibold hover:bg-[#A35E69] dark:bg-[#D99AA7] dark:text-[#191719] dark:hover:bg-[#C88896]"
+                className="min-h-[44px] px-5 py-2 rounded-xl bg-[#F168A0] text-white text-xs font-semibold hover:bg-[#D94B86] dark:bg-[#D99AA7] dark:text-[#191719] dark:hover:bg-[#C88896]"
               >
                 {t.common.save}
               </button>

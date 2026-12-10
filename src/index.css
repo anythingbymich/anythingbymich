@@ -7,20 +7,20 @@
     --font-sans: 'DM Sans', system-ui, -apple-system, sans-serif;
     --font-mono: 'JetBrains Mono', ui-monospace, monospace;
 
-    /* Refined Romantic Rose Light Palette */
-    --rose-bg: #faf8f7;
+    /* Soft Rose Light Palette (#FFEFF5 & #F168A0) */
+    --rose-bg: #ffeff5;
     --rose-sidebar: #ffffff;
     --rose-navbar: #ffffff;
     --rose-surface: #ffffff;
-    --rose-primary: #b76e79;
-    --rose-secondary: #d9a5ad;
-    --rose-soft: #f8eef0;
-    --rose-text: #30282b;
-    --rose-text-muted: #82767a;
-    --rose-border: #eee7e8;
+    --rose-primary: #f168a0;
+    --rose-secondary: #f5a4c7;
+    --rose-soft: #ffeff5;
+    --rose-text: #361e28;
+    --rose-text-muted: #7e5c6b;
+    --rose-border: #f5d6e3;
     --rose-success: #648b70;
     --rose-warning: #c49355;
-    --rose-danger: #c76d76;
+    --rose-danger: #d9486e;
   }
 
   .dark {

@@ -60,8 +60,8 @@ const AppShell: React.FC = () => {
 
   if (!authReady) {
     return (
-      <div className="min-h-screen bg-[#FAF8F7] dark:bg-[#191719] flex items-center justify-center p-6">
-        <div className="text-sm font-medium text-[#82767A] dark:text-[#B5A8AD]">{t.common.loading}</div>
+      <div className="min-h-screen bg-[#FFEFF5] dark:bg-[#191719] flex items-center justify-center p-6">
+        <div className="text-sm font-medium text-[#7E5C6B] dark:text-[#B5A8AD]">{t.common.loading}</div>
       </div>
     );
   }
@@ -75,10 +75,10 @@ const AppShell: React.FC = () => {
             role="status"
             className={`fixed bottom-6 right-4 z-50 max-w-sm px-4 py-3 rounded-xl text-xs font-medium shadow-md border ${
               toast.tone === 'error'
-                ? 'bg-[#C76D76] text-white border-[#C76D76]'
+                ? 'bg-[#D9486E] text-white border-[#D9486E]'
                 : toast.tone === 'warning'
                 ? 'bg-white dark:bg-[#292427] text-[#C49355] dark:text-[#D8AC72] border-[#C49355]/40'
-                : 'bg-[#30282B] dark:bg-[#292427] text-[#F5EFF1] border-[#393236]'
+                : 'bg-[#361E28] dark:bg-[#292427] text-[#F5EFF1] border-[#393236]'
             }`}
           >
             {toast.text}
@@ -135,14 +135,14 @@ const AppShell: React.FC = () => {
   const activeNavLabel = navItems.find((n) => n.id === section)?.label || t.nav.dashboard;
 
   return (
-    <div className="min-h-screen bg-[#FAF8F7] dark:bg-[#191719] text-[#30282B] dark:text-[#F5EFF1] flex transition-colors">
+    <div className="min-h-screen bg-[#FFEFF5] dark:bg-[#191719] text-[#361E28] dark:text-[#F5EFF1] flex transition-colors">
       {/* Desktop Sidebar */}
-      <aside className="hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 bg-white dark:bg-[#211E20] border-r border-[#EEE7E8] dark:border-[#393236] z-30">
-        <div className="h-16 px-6 flex items-center border-b border-[#EEE7E8] dark:border-[#393236]">
+      <aside className="hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 bg-white dark:bg-[#211E20] border-r border-[#F5D6E3] dark:border-[#393236] z-30">
+        <div className="h-16 px-6 flex items-center border-b border-[#F5D6E3] dark:border-[#393236]">
           <button
             type="button"
             onClick={() => navigateTo('dashboard')}
-            className="text-lg font-bold tracking-tight text-[#30282B] dark:text-[#F5EFF1] hover:text-[#B76E79] dark:hover:text-[#D99AA7] transition-colors whitespace-nowrap"
+            className="text-lg font-bold tracking-tight text-[#361E28] dark:text-[#F5EFF1] hover:text-[#D6407E] dark:hover:text-[#D99AA7] transition-colors whitespace-nowrap"
           >
             anythingbymich
           </button>
@@ -159,13 +159,13 @@ const AppShell: React.FC = () => {
                 onClick={() => navigateTo(item.id)}
                 className={`w-full min-h-[42px] flex items-center gap-3 px-3 py-2 rounded-xl text-sm transition-colors whitespace-nowrap ${
                   active
-                    ? 'bg-[#F8EEF0] dark:bg-[#D99AA7]/15 text-[#B76E79] dark:text-[#D99AA7] font-semibold'
-                    : 'text-[#30282B] dark:text-[#F5EFF1] font-medium hover:bg-[#FAF8F7] dark:hover:bg-[#292427]'
+                    ? 'bg-[#FFEFF5] dark:bg-[#D99AA7]/15 text-[#D6407E] dark:text-[#D99AA7] font-semibold'
+                    : 'text-[#361E28] dark:text-[#F5EFF1] font-medium hover:bg-[#FFF7FA] dark:hover:bg-[#292427]'
                 }`}
               >
                 <Icon
                   className={`w-4 h-4 shrink-0 ${
-                    active ? 'text-[#B76E79] dark:text-[#D99AA7]' : 'text-[#82767A] dark:text-[#B5A8AD]'
+                    active ? 'text-[#D6407E] dark:text-[#D99AA7]' : 'text-[#7E5C6B] dark:text-[#B5A8AD]'
                   }`}
                 />
                 <span className="truncate">{item.label}</span>
@@ -174,8 +174,8 @@ const AppShell: React.FC = () => {
           })}
         </nav>
 
-        <div className="p-4 border-t border-[#EEE7E8] dark:border-[#393236] text-xs text-[#82767A] dark:text-[#B5A8AD] space-y-1">
-          <div className="truncate font-medium text-[#30282B] dark:text-[#F5EFF1]">{user.email}</div>
+        <div className="p-4 border-t border-[#F5D6E3] dark:border-[#393236] text-xs text-[#7E5C6B] dark:text-[#B5A8AD] space-y-1">
+          <div className="truncate font-medium text-[#361E28] dark:text-[#F5EFF1]">{user.email}</div>
           <div>IDR (Rp) · DD/MM/YYYY · WIB</div>
         </div>
       </aside>
@@ -183,13 +183,13 @@ const AppShell: React.FC = () => {
       {/* Main Content Column */}
       <div className="flex-1 lg:pl-64 flex flex-col min-w-0">
         {/* Top Header Bar */}
-        <header className="sticky top-0 z-30 bg-white/95 dark:bg-[#211E20]/95 backdrop-blur-md border-b border-[#EEE7E8] dark:border-[#393236] pt-safe">
+        <header className="sticky top-0 z-30 bg-white/95 dark:bg-[#211E20]/95 backdrop-blur-md border-b border-[#F5D6E3] dark:border-[#393236] pt-safe">
           <div className="h-14 lg:h-16 px-4 sm:px-6 flex items-center justify-between gap-4">
             <div className="flex items-center gap-3 min-w-0">
-              <span className="lg:hidden text-base font-bold tracking-tight text-[#30282B] dark:text-[#F5EFF1] whitespace-nowrap">
+              <span className="lg:hidden text-base font-bold tracking-tight text-[#361E28] dark:text-[#F5EFF1] whitespace-nowrap">
                 anythingbymich
               </span>
-              <span className="hidden lg:inline text-sm font-semibold text-[#30282B] dark:text-[#F5EFF1] truncate">
+              <span className="hidden lg:inline text-sm font-semibold text-[#361E28] dark:text-[#F5EFF1] truncate">
                 {activeNavLabel}
               </span>
             </div>
@@ -202,9 +202,9 @@ const AppShell: React.FC = () => {
                   type="button"
                   onClick={() => syncPendingQueue()}
                   disabled={isSyncing}
-                  className="min-h-[36px] inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-[#EEE7E8] dark:border-[#393236] bg-white dark:bg-[#292427] text-[#30282B] dark:text-[#F5EFF1] hover:bg-[#FAF8F7] dark:hover:bg-[#332D30] text-xs font-medium whitespace-nowrap transition-colors"
+                  className="min-h-[36px] inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-[#F5D6E3] dark:border-[#393236] bg-white dark:bg-[#292427] text-[#361E28] dark:text-[#F5EFF1] hover:bg-[#FFF7FA] dark:hover:bg-[#332D30] text-xs font-medium whitespace-nowrap transition-colors"
                 >
-                  <RefreshCw className={`w-3.5 h-3.5 text-[#B76E79] dark:text-[#D99AA7] ${isSyncing ? 'animate-spin' : ''}`} />
+                  <RefreshCw className={`w-3.5 h-3.5 text-[#D6407E] dark:text-[#D99AA7] ${isSyncing ? 'animate-spin' : ''}`} />
                   <span className="hidden sm:inline">{t.pwa.syncNow}</span>
                 </button>
               )}
@@ -215,14 +215,14 @@ const AppShell: React.FC = () => {
                 onClick={toggleTheme}
                 aria-label={`${t.themeLabel}: ${theme === 'dark' ? t.darkMode : t.lightMode}`}
                 title={`${t.themeLabel}: ${theme === 'dark' ? t.lightMode : t.darkMode}`}
-                className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-lg border border-[#EEE7E8] dark:border-[#393236] bg-white dark:bg-[#292427] text-[#82767A] dark:text-[#B5A8AD] hover:text-[#30282B] dark:hover:text-[#F5EFF1] hover:bg-[#FAF8F7] dark:hover:bg-[#332D30] transition-colors"
+                className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-lg border border-[#F5D6E3] dark:border-[#393236] bg-white dark:bg-[#292427] text-[#7E5C6B] dark:text-[#B5A8AD] hover:text-[#361E28] dark:hover:text-[#F5EFF1] hover:bg-[#FFF7FA] dark:hover:bg-[#332D30] transition-colors"
               >
                 {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
               </button>
 
               {/* Minimal Bilingual Switcher EN | ID */}
               <div
-                className="inline-flex items-center p-0.5 bg-[#FAF8F7] dark:bg-[#191719] border border-[#EEE7E8] dark:border-[#393236] rounded-lg"
+                className="inline-flex items-center p-0.5 bg-[#FFF7FA] dark:bg-[#191719] border border-[#F5D6E3] dark:border-[#393236] rounded-lg"
                 role="group"
                 aria-label={t.switchLangLabel}
               >
@@ -231,8 +231,8 @@ const AppShell: React.FC = () => {
                   onClick={() => setLang('en')}
                   className={`min-h-[30px] px-2.5 py-1 text-xs font-semibold rounded-md transition-colors whitespace-nowrap ${
                     lang === 'en'
-                      ? 'bg-white dark:bg-[#292427] text-[#30282B] dark:text-[#F5EFF1] shadow-2xs'
-                      : 'text-[#82767A] dark:text-[#B5A8AD] hover:text-[#30282B] dark:hover:text-[#F5EFF1]'
+                      ? 'bg-white dark:bg-[#292427] text-[#361E28] dark:text-[#F5EFF1] shadow-2xs'
+                      : 'text-[#7E5C6B] dark:text-[#B5A8AD] hover:text-[#361E28] dark:hover:text-[#F5EFF1]'
                   }`}
                 >
                   EN
@@ -242,8 +242,8 @@ const AppShell: React.FC = () => {
                   onClick={() => setLang('id')}
                   className={`min-h-[30px] px-2.5 py-1 text-xs font-semibold rounded-md transition-colors whitespace-nowrap ${
                     lang === 'id'
-                      ? 'bg-white dark:bg-[#292427] text-[#30282B] dark:text-[#F5EFF1] shadow-2xs'
-                      : 'text-[#82767A] dark:text-[#B5A8AD] hover:text-[#30282B] dark:hover:text-[#F5EFF1]'
+                      ? 'bg-white dark:bg-[#292427] text-[#361E28] dark:text-[#F5EFF1] shadow-2xs'
+                      : 'text-[#7E5C6B] dark:text-[#B5A8AD] hover:text-[#361E28] dark:hover:text-[#F5EFF1]'
                   }`}
                 >
                   ID
@@ -255,7 +255,7 @@ const AppShell: React.FC = () => {
 
         {/* Real Offline Connectivity Banner */}
         {!isOnline && (
-          <div className="bg-[#F8EEF0] dark:bg-[#292427] border-b border-[#EEE7E8] dark:border-[#393236] px-4 sm:px-6 py-2 flex items-center justify-between gap-3 text-xs text-[#C49355] dark:text-[#D8AC72]">
+          <div className="bg-[#FFEFF5] dark:bg-[#292427] border-b border-[#F5D6E3] dark:border-[#393236] px-4 sm:px-6 py-2 flex items-center justify-between gap-3 text-xs text-[#C49355] dark:text-[#D8AC72]">
             <div className="flex items-center gap-2">
               <WifiOff className="w-4 h-4 shrink-0" />
               <span className="font-medium">{t.pwa.offlineBanner}</span>
@@ -287,7 +287,7 @@ const AppShell: React.FC = () => {
 
       {/* Mobile Fixed Bottom Thumb-Zone Tab Bar */}
       <nav
-        className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-[#211E20]/95 backdrop-blur-md border-t border-[#EEE7E8] dark:border-[#393236] pb-safe"
+        className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-[#211E20]/95 backdrop-blur-md border-t border-[#F5D6E3] dark:border-[#393236] pb-safe"
         aria-label="Mobile navigation"
       >
         <div className="grid grid-cols-5 h-15 items-center">
@@ -300,7 +300,7 @@ const AppShell: React.FC = () => {
                 type="button"
                 onClick={() => navigateTo(item.id)}
                 className={`min-h-[44px] flex flex-col items-center justify-center gap-0.5 px-1 ${
-                  active ? 'text-[#B76E79] dark:text-[#D99AA7]' : 'text-[#82767A] dark:text-[#B5A8AD]'
+                  active ? 'text-[#D6407E] dark:text-[#D99AA7]' : 'text-[#7E5C6B] dark:text-[#B5A8AD]'
                 }`}
               >
                 <Icon className="w-5 h-5" />
@@ -313,8 +313,8 @@ const AppShell: React.FC = () => {
             onClick={() => setMoreSheetOpen(true)}
             className={`min-h-[44px] flex flex-col items-center justify-center gap-0.5 px-1 ${
               secondaryMobileItems.some((i) => i.id === section)
-                ? 'text-[#B76E79] dark:text-[#D99AA7]'
-                : 'text-[#82767A] dark:text-[#B5A8AD]'
+                ? 'text-[#D6407E] dark:text-[#D99AA7]'
+                : 'text-[#7E5C6B] dark:text-[#B5A8AD]'
             }`}
           >
             <Menu className="w-5 h-5" />
@@ -325,16 +325,16 @@ const AppShell: React.FC = () => {
 
       {/* Mobile "More" Bottom Sheet Drawer */}
       {moreSheetOpen && (
-        <div className="lg:hidden fixed inset-0 z-50 flex items-end bg-[#30282B]/40 dark:bg-black/60 backdrop-blur-xs">
-          <div className="w-full bg-white dark:bg-[#211E20] rounded-t-3xl border-t border-[#EEE7E8] dark:border-[#393236] p-5 pb-safe max-h-[80vh] overflow-y-auto space-y-4">
-            <div className="w-10 h-1.5 bg-[#EEE7E8] dark:bg-[#393236] rounded-full mx-auto" />
+        <div className="lg:hidden fixed inset-0 z-50 flex items-end bg-[#361E28]/40 dark:bg-black/60 backdrop-blur-xs">
+          <div className="w-full bg-white dark:bg-[#211E20] rounded-t-3xl border-t border-[#F5D6E3] dark:border-[#393236] p-5 pb-safe max-h-[80vh] overflow-y-auto space-y-4">
+            <div className="w-10 h-1.5 bg-[#F5D6E3] dark:bg-[#393236] rounded-full mx-auto" />
             <div className="flex items-center justify-between">
-              <span className="text-base font-semibold text-[#30282B] dark:text-[#F5EFF1]">{t.nav.more}</span>
+              <span className="text-base font-semibold text-[#361E28] dark:text-[#F5EFF1]">{t.nav.more}</span>
               <button
                 type="button"
                 onClick={() => setMoreSheetOpen(false)}
                 aria-label={t.common.close}
-                className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg text-[#82767A] dark:text-[#B5A8AD] hover:bg-[#FAF8F7] dark:hover:bg-[#292427]"
+                className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg text-[#7E5C6B] dark:text-[#B5A8AD] hover:bg-[#FFF7FA] dark:hover:bg-[#292427]"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -350,13 +350,13 @@ const AppShell: React.FC = () => {
                     onClick={() => navigateTo(item.id)}
                     className={`min-h-[52px] flex items-center gap-3 px-4 py-3 rounded-xl border text-left text-sm font-medium transition-colors ${
                       active
-                        ? 'border-[#D9A5AD] dark:border-[#D99AA7] bg-[#F8EEF0] dark:bg-[#D99AA7]/15 text-[#B76E79] dark:text-[#D99AA7]'
-                        : 'border-[#EEE7E8] dark:border-[#393236] bg-white dark:bg-[#292427] text-[#30282B] dark:text-[#F5EFF1]'
+                        ? 'border-[#F5A4C7] dark:border-[#D99AA7] bg-[#FFEFF5] dark:bg-[#D99AA7]/15 text-[#D6407E] dark:text-[#D99AA7]'
+                        : 'border-[#F5D6E3] dark:border-[#393236] bg-white dark:bg-[#292427] text-[#361E28] dark:text-[#F5EFF1]'
                     }`}
                   >
                     <Icon
                       className={`w-4 h-4 shrink-0 ${
-                        active ? 'text-[#B76E79] dark:text-[#D99AA7]' : 'text-[#82767A] dark:text-[#B5A8AD]'
+                        active ? 'text-[#D6407E] dark:text-[#D99AA7]' : 'text-[#7E5C6B] dark:text-[#B5A8AD]'
                       }`}
                     />
                     <span className="truncate">{item.label}</span>
@@ -374,10 +374,10 @@ const AppShell: React.FC = () => {
           role="status"
           className={`fixed bottom-20 lg:bottom-6 right-4 z-50 max-w-sm px-4 py-3 rounded-xl text-xs font-medium shadow-md border ${
             toast.tone === 'error'
-              ? 'bg-[#C76D76] text-white border-[#C76D76]'
+              ? 'bg-[#D9486E] text-white border-[#D9486E]'
               : toast.tone === 'warning'
               ? 'bg-white dark:bg-[#292427] text-[#C49355] dark:text-[#D8AC72] border-[#C49355]/40'
-              : 'bg-[#30282B] dark:bg-[#292427] text-[#F5EFF1] border-[#393236]'
+              : 'bg-[#361E28] dark:bg-[#292427] text-[#F5EFF1] border-[#393236]'
           }`}
         >
           {toast.text}

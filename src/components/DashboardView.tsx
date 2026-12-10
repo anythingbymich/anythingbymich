@@ -25,6 +25,7 @@ export const DashboardView: React.FC<Props> = ({ onNavigate }) => {
     orders,
     invoices,
     expenses,
+    hideSensitivePrices,
     loadSampleData,
     loadingData,
   } = useWorkspace();
@@ -125,10 +126,10 @@ export const DashboardView: React.FC<Props> = ({ onNavigate }) => {
             <span className="w-2 h-2 rounded-full bg-[#F168A0] dark:bg-[#D99AA7]" aria-hidden="true" />
           </div>
           <div className="text-2xl font-bold font-mono tabular-nums text-[#361E28] dark:text-[#F5EFF1]">
-            {formatIDR(metrics.grossProfit)}
+            {hideSensitivePrices ? 'Rp ••••••' : formatIDR(metrics.grossProfit)}
           </div>
           <div className="text-xs text-[#7E5C6B] dark:text-[#B5A8AD] font-mono tabular-nums">
-            {t.dashboard.totalRevenue}: {formatIDR(metrics.revenue)}
+            {t.dashboard.totalRevenue}: {hideSensitivePrices ? 'Rp ••••••' : formatIDR(metrics.revenue)}
           </div>
         </div>
 
@@ -149,11 +150,11 @@ export const DashboardView: React.FC<Props> = ({ onNavigate }) => {
                 : 'text-[#D9486E] dark:text-[#DF8790]'
             }`}
           >
-            {formatIDR(metrics.netProfit)}
+            {hideSensitivePrices ? 'Rp ••••••' : formatIDR(metrics.netProfit)}
           </div>
           <div className="text-xs text-[#7E5C6B] dark:text-[#B5A8AD] font-mono tabular-nums">
-            {t.dashboard.marginLabel}: {formatNumber(metrics.netMargin, 1)}% · {t.dashboard.totalExpenses}:{' '}
-            {formatIDR(metrics.totalExpenses)}
+            {t.dashboard.marginLabel}: {hideSensitivePrices ? '•••%' : `${formatNumber(metrics.netMargin, 1)}%`} ·{' '}
+            {t.dashboard.totalExpenses}: {hideSensitivePrices ? 'Rp ••••••' : formatIDR(metrics.totalExpenses)}
           </div>
         </div>
 
@@ -176,7 +177,7 @@ export const DashboardView: React.FC<Props> = ({ onNavigate }) => {
                 : 'text-[#361E28] dark:text-[#F5EFF1]'
             }`}
           >
-            {formatIDR(metrics.outstandingPayment)}
+            {hideSensitivePrices ? 'Rp ••••••' : formatIDR(metrics.outstandingPayment)}
           </div>
           <div className="text-xs text-[#7E5C6B] dark:text-[#B5A8AD] font-mono tabular-nums">
             {t.dashboard.unpaidInvoicesCount}: {metrics.unpaidInvoicesCount}
@@ -201,7 +202,7 @@ export const DashboardView: React.FC<Props> = ({ onNavigate }) => {
       </div>
 
       {/* Balanced Financial Mix Bar (Multi-tone: Sage, Dusty Rose, Warm Gray) */}
-      {metrics.revenue > 0 && (
+      {metrics.revenue > 0 && !hideSensitivePrices && (
         <div className="bg-white dark:bg-[#292427] border border-[#F5D6E3] dark:border-[#393236] rounded-xl p-5 space-y-3 shadow-xs">
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
             <span className="font-semibold text-[#361E28] dark:text-[#F5EFF1]">

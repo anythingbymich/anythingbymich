@@ -6,7 +6,7 @@ import { formatIDR, formatNumber, roundDecimal } from '../lib/format.ts';
 import type { Ingredient, Product, Recipe } from '../types/index.ts';
 
 export const IngredientsView: React.FC = () => {
-  const { t, ingredients, recipes, products, upsertRecord, deleteRecord, showToast } = useWorkspace();
+  const { t, ingredients, recipes, products, hideSensitivePrices, upsertRecord, deleteRecord, showToast } = useWorkspace();
   const [search, setSearch] = useState('');
   const [stockFilter, setStockFilter] = useState<'all' | 'low'>('all');
   const [editing, setEditing] = useState<Partial<Ingredient> | null>(null);
@@ -202,7 +202,9 @@ export const IngredientsView: React.FC = () => {
 
         <div className="text-xs text-[#7E5C6B] dark:text-[#B5A8AD] font-mono tabular-nums">
           {t.ingredients.stockValue}:{' '}
-          <span className="font-semibold text-[#361E28] dark:text-[#F5EFF1]">{formatIDR(totalInventoryValue)}</span>
+          <span className="font-semibold text-[#361E28] dark:text-[#F5EFF1]">
+            {hideSensitivePrices ? 'Rp ••••••' : formatIDR(totalInventoryValue)}
+          </span>
         </div>
       </div>
 
@@ -239,7 +241,7 @@ export const IngredientsView: React.FC = () => {
                         )}
                       </td>
                       <td className="px-3 py-3 text-right font-mono tabular-nums text-[#361E28] dark:text-[#F5EFF1] whitespace-nowrap">
-                        {formatIDR(item.costPerUnit, item.costPerUnit % 1 !== 0)} / {item.unit}
+                        {hideSensitivePrices ? 'Rp ••••••' : formatIDR(item.costPerUnit, item.costPerUnit % 1 !== 0)} / {item.unit}
                       </td>
                       <td className="px-3 py-3 text-right font-mono tabular-nums whitespace-nowrap">
                         <span
@@ -334,7 +336,7 @@ export const IngredientsView: React.FC = () => {
                   {t.ingredients.costPerUnit}
                 </label>
                 <input
-                  type="number"
+                  type={hideSensitivePrices ? 'password' : 'number'}
                   step="any"
                   min="0"
                   required

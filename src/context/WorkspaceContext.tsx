@@ -2,7 +2,9 @@ import React, { createContext, useCallback, useContext, useEffect, useRef, useSt
 import {
   collection,
   deleteDoc,
+  disableNetwork,
   doc,
+  enableNetwork,
   limit,
   onSnapshot,
   query,
@@ -54,6 +56,7 @@ import type {
 
 const LANG_STORAGE_KEY = 'anythingbymich_lang';
 const THEME_STORAGE_KEY = 'anythingbymich_theme';
+const HIDE_PRICES_STORAGE_KEY = 'anythingbymich_hide_prices';
 const LAST_UID_KEY = 'anythingbymich_last_uid';
 
 export type ThemeMode = 'light' | 'dark';
@@ -73,6 +76,8 @@ interface WorkspaceContextValue {
   theme: ThemeMode;
   setTheme: (theme: ThemeMode) => void;
   toggleTheme: () => void;
+  hideSensitivePrices: boolean;
+  toggleHideSensitivePrices: () => void;
   t: TranslationDict;
   isOnline: boolean;
   isSyncing: boolean;
@@ -186,6 +191,26 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     setThemeState((prev) => (prev === 'dark' ? 'light' : 'dark'));
   }, []);
 
+  const [hideSensitivePrices, setHideSensitivePrices] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(HIDE_PRICES_STORAGE_KEY) === 'true';
+    } catch {
+      return false;
+    }
+  });
+
+  const toggleHideSensitivePrices = useCallback(() => {
+    setHideSensitivePrices((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem(HIDE_PRICES_STORAGE_KEY, String(next));
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  }, []);
+
   const [authReady, setAuthReady] = useState(false);
   const [user, setUser] = useState<User | null>(null);
   const [authDeniedEmail, setAuthDeniedEmail] = useState<string | null>(null);
@@ -205,6 +230,8 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const [todos, setTodos] = useState<TodoItem[]>([]);
 
   const syncLockRef = useRef(false);
+  const langRef = useRef(lang);
+  langRef.current = lang;
   const t = getTranslations(lang);
 
   const showToast = useCallback((text: string, tone: 'success' | 'warning' | 'error' = 'success') => {
@@ -384,10 +411,15 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     }
   }, [user, lang, showToast]);
 
-  // Trigger sync automatically when connectivity returns
+  // Sync Firestore network transport with browser connectivity & process queued mutations
   useEffect(() => {
-    if (isOnline && user && isAuthorizedUser(user)) {
-      syncPendingQueue();
+    if (isOnline) {
+      enableNetwork(db).catch(() => {});
+      if (user && isAuthorizedUser(user)) {
+        syncPendingQueue();
+      }
+    } else {
+      disableNetwork(db).catch(() => {});
     }
   }, [isOnline, user, syncPendingQueue]);
 
@@ -444,7 +476,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
               bankAccountNumber: '',
               bankAccountName: '',
               invoiceNotes: '',
-              language: lang,
+              language: langRef.current,
               taxRatePercent: 0,
               clientMutationId: generateRecordId('mut'),
               createdAt: serverTimestamp(),
@@ -513,7 +545,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       cancelled = true;
       unsubs.forEach((u) => u());
     };
-  }, [authReady, user, hydrateFromCache, lang]);
+  }, [authReady, user, hydrateFromCache]);
 
   const signIn = useCallback(async () => {
     setAuthDeniedEmail(null);
@@ -841,6 +873,8 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         theme,
         setTheme,
         toggleTheme,
+        hideSensitivePrices,
+        toggleHideSensitivePrices,
         t,
         isOnline,
         isSyncing,

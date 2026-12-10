@@ -5,7 +5,7 @@ import { formatDateDDMMYYYY, formatIDR, roundIDR, todayJakartaISO } from '../lib
 import type { Expense } from '../types/index.ts';
 
 export const ExpensesView: React.FC = () => {
-  const { t, expenses, upsertRecord, deleteRecord } = useWorkspace();
+  const { t, expenses, hideSensitivePrices, upsertRecord, deleteRecord } = useWorkspace();
   const [search, setSearch] = useState('');
   const [editing, setEditing] = useState<Partial<Expense> | null>(null);
   const [isNew, setIsNew] = useState(false);
@@ -97,7 +97,9 @@ export const ExpensesView: React.FC = () => {
 
         <div className="text-xs text-[#7E5C6B] dark:text-[#B5A8AD] font-mono tabular-nums">
           {t.common.total}:{' '}
-          <strong className="text-[#361E28] dark:text-[#F5EFF1]">{formatIDR(totalExpenses)}</strong>
+          <strong className="text-[#361E28] dark:text-[#F5EFF1]">
+            {hideSensitivePrices ? 'Rp ••••••' : formatIDR(totalExpenses)}
+          </strong>
         </div>
       </div>
 
@@ -130,7 +132,7 @@ export const ExpensesView: React.FC = () => {
                     <td className="px-3 py-3 font-medium text-[#361E28] dark:text-[#F5EFF1]">{exp.description}</td>
                     <td className="px-3 py-3 text-xs text-[#7E5C6B] dark:text-[#B5A8AD]">{exp.paymentMethod || '-'}</td>
                     <td className="px-3 py-3 text-right font-mono tabular-nums font-semibold text-[#361E28] dark:text-[#F5EFF1] whitespace-nowrap">
-                      {formatIDR(exp.amount)}
+                      {hideSensitivePrices ? 'Rp ••••••' : formatIDR(exp.amount)}
                     </td>
                     <td className="px-5 py-3 text-right whitespace-nowrap">
                       <div className="inline-flex items-center gap-1">
@@ -224,7 +226,7 @@ export const ExpensesView: React.FC = () => {
                   {t.expenses.amount} *
                 </label>
                 <input
-                  type="number"
+                  type={hideSensitivePrices ? 'password' : 'number'}
                   min="0"
                   required
                   value={editing.amount ?? 0}

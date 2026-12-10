@@ -8,6 +8,7 @@ import {
   CircleDashed,
   Clock,
   Edit2,
+  Eye,
   MapPin,
   PackageCheck,
   Plus,
@@ -84,6 +85,7 @@ export const CalendarTodoView: React.FC<Props> = ({ onOpenOrders }) => {
     return { year: y || 2026, month: (m || 1) - 1 };
   });
 
+  const [showAllOrders, setShowAllOrders] = useState(false);
   const [editingTodo, setEditingTodo] = useState<Partial<TodoItem> | null>(null);
   const [isNewTodo, setIsNewTodo] = useState(false);
 
@@ -101,18 +103,45 @@ export const CalendarTodoView: React.FC<Props> = ({ onOpenOrders }) => {
     [orders]
   );
 
-  // Orders already at stage 4 (received) are cleared from Calendar & To-Do;
-  // toggling them again in Orders brings them right back here.
+  const invoiceById = useMemo(() => {
+    const map = new Map<string, Invoice>();
+    for (const inv of invoices) {
+      if (inv.status !== 'void') map.set(inv.id, inv);
+    }
+    return map;
+  }, [invoices]);
+
+  const getOrderPaymentStatus = (ord: Order): 'unpaid' | 'partial' | 'paid' => {
+    if (ord.invoiceId) {
+      const linkedInv = invoiceById.get(ord.invoiceId);
+      if (linkedInv && (linkedInv.status === 'unpaid' || linkedInv.status === 'partial' || linkedInv.status === 'paid')) {
+        return linkedInv.status;
+      }
+    }
+    const total = roundIDR(ord.totalAmount || 0);
+    const paid = roundIDR(ord.paidAmount || 0);
+    if (total > 0 && paid >= total) return 'paid';
+    if (paid > 0) return 'partial';
+    return 'unpaid';
+  };
+
+  const isOrderFullyCompleted = (ord: Order): boolean =>
+    ord.status === 'received' && getOrderPaymentStatus(ord) === 'paid';
+
+  // Orders are only cleared from the active Calendar & To-Do when BOTH
+  // delivery is completed (received) AND payment is fully paid.
   const todoOrders = useMemo(
-    () => activeOrders.filter((o) => o.status !== 'received'),
-    [activeOrders]
+    () => activeOrders.filter((o) => !(o.status === 'received' && getOrderPaymentStatus(o) === 'paid')),
+    [activeOrders, invoiceById]
   );
+
+  const visibleCalendarOrders = showAllOrders ? activeOrders : todoOrders;
 
   const monthPrefix = `${viewYearMonth.year}-${pad2(viewYearMonth.month + 1)}`;
 
   const ordersByDate = useMemo(() => {
     const map = new Map<string, Order[]>();
-    for (const ord of todoOrders) {
+    for (const ord of visibleCalendarOrders) {
       const dateKey = ord.dueDate || ord.orderDate;
       if (!dateKey) continue;
       const list = map.get(dateKey) || [];
@@ -124,7 +153,7 @@ export const CalendarTodoView: React.FC<Props> = ({ onOpenOrders }) => {
       map.set(k, list);
     }
     return map;
-  }, [todoOrders]);
+  }, [visibleCalendarOrders]);
 
   const todosByDate = useMemo(() => {
     const map = new Map<string, TodoItem[]>();
@@ -167,7 +196,7 @@ export const CalendarTodoView: React.FC<Props> = ({ onOpenOrders }) => {
       | { kind: 'todo'; date: string; time: string; todo: TodoItem };
 
     const entries: FeedEntry[] = [];
-    for (const ord of todoOrders) {
+    for (const ord of visibleCalendarOrders) {
       const date = ord.dueDate || ord.orderDate;
       if (!date) continue;
       entries.push({
@@ -179,7 +208,7 @@ export const CalendarTodoView: React.FC<Props> = ({ onOpenOrders }) => {
     }
     for (const td of todos) {
       if (!td.dueDate) continue;
-      if (td.dueDate >= todayISO || !td.completed) {
+      if (showAllOrders || td.dueDate >= todayISO || !td.completed) {
         entries.push({
           kind: 'todo',
           date: td.dueDate,
@@ -193,8 +222,8 @@ export const CalendarTodoView: React.FC<Props> = ({ onOpenOrders }) => {
       if (dCmp !== 0) return dCmp;
       return a.time.localeCompare(b.time);
     });
-    return entries.slice(0, 12);
-  }, [todoOrders, todos, todayISO]);
+    return showAllOrders ? entries : entries.slice(0, 12);
+  }, [visibleCalendarOrders, todos, todayISO, showAllOrders]);
 
   const shiftMonth = (delta: number) => {
     const dt = new Date(Date.UTC(viewYearMonth.year, viewYearMonth.month + delta, 1));
@@ -264,6 +293,7 @@ export const CalendarTodoView: React.FC<Props> = ({ onOpenOrders }) => {
   const handleOrderStatusToggle = async (ord: Order) => {
     if (ord.status === 'cancelled') return;
     const nextStatus = getNextStatus(ord.status);
+    const payStatus = getOrderPaymentStatus(ord);
     await upsertRecord<Order>(
       'orders',
       {
@@ -273,22 +303,12 @@ export const CalendarTodoView: React.FC<Props> = ({ onOpenOrders }) => {
       false
     );
     if (nextStatus === 'received') {
-      showToast(t.calendar.orderMarkedReceived, 'success');
-    }
-  };
-
-  const getOrderPaymentStatus = (ord: Order): 'unpaid' | 'partial' | 'paid' => {
-    if (ord.invoiceId) {
-      const linkedInv = invoices.find((i) => i.id === ord.invoiceId && i.status !== 'void');
-      if (linkedInv && (linkedInv.status === 'unpaid' || linkedInv.status === 'partial' || linkedInv.status === 'paid')) {
-        return linkedInv.status;
+      if (payStatus === 'paid') {
+        showToast(t.calendar.orderMarkedCompletedPaid, 'success');
+      } else {
+        showToast(t.calendar.orderMarkedReceivedUnpaid, 'warning');
       }
     }
-    const total = roundIDR(ord.totalAmount || 0);
-    const paid = roundIDR(ord.paidAmount || 0);
-    if (total > 0 && paid >= total) return 'paid';
-    if (paid > 0) return 'partial';
-    return 'unpaid';
   };
 
   const getNextPaymentStatus = (st: 'unpaid' | 'partial' | 'paid'): 'unpaid' | 'partial' | 'paid' => {
@@ -356,6 +376,10 @@ export const CalendarTodoView: React.FC<Props> = ({ onOpenOrders }) => {
           true
         );
       }
+    }
+
+    if (next === 'paid' && ord.status === 'received') {
+      showToast(t.calendar.orderMarkedCompletedPaid, 'success');
     }
   };
 
@@ -467,14 +491,33 @@ export const CalendarTodoView: React.FC<Props> = ({ onOpenOrders }) => {
           </h1>
           <p className="text-sm text-[#7E5C6B] dark:text-[#B5A8AD] mt-0.5">{t.calendar.subtitle}</p>
         </div>
-        <button
-          type="button"
-          onClick={() => openNewTodo(selectedDate)}
-          className="min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-[#F168A0] text-white text-xs font-semibold hover:bg-[#D94B86] dark:bg-[#D99AA7] dark:text-[#191719] dark:hover:bg-[#C88896] transition-colors whitespace-nowrap shadow-2xs"
-        >
-          <Plus className="w-4 h-4" />
-          {t.calendar.addTodo}
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setShowAllOrders((prev) => !prev)}
+            aria-pressed={showAllOrders}
+            className={`min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl border text-xs font-semibold transition-colors whitespace-nowrap shadow-2xs ${
+              showAllOrders
+                ? 'border-[#F168A0] dark:border-[#D99AA7] bg-[#FFEFF5] dark:bg-[#D99AA7]/20 text-[#D6407E] dark:text-[#D99AA7]'
+                : 'border-[#F5D6E3] dark:border-[#393236] bg-white dark:bg-[#292427] text-[#361E28] dark:text-[#F5EFF1] hover:bg-[#FFF7FA] dark:hover:bg-[#332D30]'
+            }`}
+          >
+            <Eye className="w-4 h-4 shrink-0" />
+            <span>{showAllOrders ? t.calendar.showAllOrders : t.calendar.activeOnlyOrders}</span>
+            <span className="font-mono text-[11px] opacity-80">
+              ({showAllOrders ? activeOrders.length : todoOrders.length})
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => openNewTodo(selectedDate)}
+            className="min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-[#F168A0] text-white text-xs font-semibold hover:bg-[#D94B86] dark:bg-[#D99AA7] dark:text-[#191719] dark:hover:bg-[#C88896] transition-colors whitespace-nowrap shadow-2xs"
+          >
+            <Plus className="w-4 h-4" />
+            {t.calendar.addTodo}
+          </button>
+        </div>
       </div>
 
       {/* Summary KPI Row */}
@@ -569,12 +612,11 @@ export const CalendarTodoView: React.FC<Props> = ({ onOpenOrders }) => {
                 const previewChips: Array<{ key: string; text: string; tone: 'sage' | 'rose' | 'amber' | 'neutral' }> = [];
                 for (const ord of dayOrders) {
                   const timePrefix = ord.dueTime ? `${ord.dueTime} ` : '';
-                  const tone =
-                    ord.status === 'received'
-                      ? 'sage'
-                      : ord.status === 'delivered' || ord.status === 'ready'
-                      ? 'rose'
-                      : 'amber';
+                  const tone = isOrderFullyCompleted(ord)
+                    ? 'sage'
+                    : ord.status === 'delivered' || ord.status === 'ready' || ord.status === 'received'
+                    ? 'rose'
+                    : 'amber';
                   previewChips.push({
                     key: ord.id,
                     text: `${timePrefix}${ord.customerName}`,

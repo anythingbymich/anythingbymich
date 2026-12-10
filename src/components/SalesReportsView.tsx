@@ -13,7 +13,7 @@ import {
 } from '../lib/format.ts';
 
 export const SalesReportsView: React.FC = () => {
-  const { t, lang, orders, invoices, expenses, profile } = useWorkspace();
+  const { t, lang, orders, invoices, expenses, profile, hideSensitivePrices } = useWorkspace();
   const today = todayJakartaISO();
   const [fromDate, setFromDate] = useState(addDaysISO(today, -30));
   const [toDate, setToDate] = useState(today);
@@ -147,20 +147,20 @@ export const SalesReportsView: React.FC = () => {
         <div className="bg-white dark:bg-[#292427] border border-[#F5D6E3] dark:border-[#393236] rounded-xl p-5 space-y-1.5 shadow-xs">
           <div className="text-xs text-[#7E5C6B] dark:text-[#B5A8AD]">{t.reports.revenue}</div>
           <div className="text-2xl font-bold font-mono tabular-nums text-[#361E28] dark:text-[#F5EFF1]">
-            {formatIDR(metrics.revenue)}
+            {hideSensitivePrices ? 'Rp ••••••' : formatIDR(metrics.revenue)}
           </div>
           <div className="text-xs text-[#7E5C6B] dark:text-[#B5A8AD] font-mono">
-            {t.reports.cogs}: {formatIDR(metrics.cogs)}
+            {t.reports.cogs}: {hideSensitivePrices ? 'Rp ••••••' : formatIDR(metrics.cogs)}
           </div>
         </div>
 
         <div className="bg-white dark:bg-[#292427] border border-[#F5D6E3] dark:border-[#393236] rounded-xl p-5 space-y-1.5 shadow-xs">
           <div className="text-xs text-[#7E5C6B] dark:text-[#B5A8AD]">{t.reports.grossProfit}</div>
           <div className="text-2xl font-bold font-mono tabular-nums text-[#361E28] dark:text-[#F5EFF1]">
-            {formatIDR(metrics.grossProfit)}
+            {hideSensitivePrices ? 'Rp ••••••' : formatIDR(metrics.grossProfit)}
           </div>
           <div className="text-xs text-[#D6407E] dark:text-[#D99AA7] font-mono tabular-nums">
-            {t.reports.profitMargin}: {formatNumber(grossMargin, 1)}%
+            {t.reports.profitMargin}: {hideSensitivePrices ? '•••%' : `${formatNumber(grossMargin, 1)}%`}
           </div>
         </div>
 
@@ -173,17 +173,17 @@ export const SalesReportsView: React.FC = () => {
                 : 'text-[#D9486E] dark:text-[#DF8790]'
             }`}
           >
-            {formatIDR(metrics.netProfit)}
+            {hideSensitivePrices ? 'Rp ••••••' : formatIDR(metrics.netProfit)}
           </div>
           <div className="text-xs text-[#7E5C6B] dark:text-[#B5A8AD] font-mono tabular-nums">
-            {t.reports.netMargin}: {formatNumber(netMargin, 1)}% · {t.reports.operatingExpenses}:{' '}
-            {formatIDR(metrics.operatingExpenses)}
+            {t.reports.netMargin}: {hideSensitivePrices ? '•••%' : `${formatNumber(netMargin, 1)}%`} ·{' '}
+            {t.reports.operatingExpenses}: {hideSensitivePrices ? 'Rp ••••••' : formatIDR(metrics.operatingExpenses)}
           </div>
         </div>
       </div>
 
       {/* Multi-tone Profit & Cost Composition Bar */}
-      {metrics.revenue > 0 && (
+      {metrics.revenue > 0 && !hideSensitivePrices && (
         <div className="bg-white dark:bg-[#292427] border border-[#F5D6E3] dark:border-[#393236] rounded-xl p-5 space-y-3 shadow-xs">
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#7E5C6B] dark:text-[#B5A8AD]">
             <span className="font-semibold text-[#361E28] dark:text-[#F5EFF1]">{t.reports.revenue}</span>
@@ -217,7 +217,7 @@ export const SalesReportsView: React.FC = () => {
               {t.reports.ordersSummary}
             </h2>
             <span className="text-xs font-mono text-[#C49355] dark:text-[#D8AC72] font-semibold">
-              {t.reports.outstandingPayment}: {formatIDR(metrics.outstandingPayment)}
+              {t.reports.outstandingPayment}: {hideSensitivePrices ? 'Rp ••••••' : formatIDR(metrics.outstandingPayment)}
             </span>
           </div>
           {metrics.orders.length === 0 ? (
@@ -271,7 +271,7 @@ export const SalesReportsView: React.FC = () => {
                     </div>
                   </div>
                   <span className="font-mono tabular-nums text-sm font-semibold text-[#D6407E] dark:text-[#D99AA7] whitespace-nowrap">
-                    {formatIDR(p.revenue)}
+                    {hideSensitivePrices ? 'Rp ••••••' : formatIDR(p.revenue)}
                   </span>
                 </li>
               ))}

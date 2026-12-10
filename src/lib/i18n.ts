@@ -9,6 +9,9 @@ export const TRANSLATIONS = {
     themeLabel: 'Theme',
     lightMode: 'Light',
     darkMode: 'Dark',
+    privacyModeLabel: 'Sensitive Price Mode',
+    hidePrices: 'Hide HPP & sensitive totals',
+    showPrices: 'Show HPP & sensitive totals',
 
     // Navigation
     nav: {
@@ -291,6 +294,10 @@ export const TRANSLATIONS = {
       viewOrder: 'Open Orders',
       nextStepTooltip: 'Click to switch to {next}',
       orderMarkedReceived: 'Order marked as received & removed from To-Do.',
+      orderMarkedCompletedPaid: 'Order received & fully paid — removed from active calendar.',
+      orderMarkedReceivedUnpaid: 'Order received, but payment is not complete — kept on calendar.',
+      showAllOrders: 'Show All Orders',
+      activeOnlyOrders: 'Active / Unpaid Only',
     },
 
     // Invoices
@@ -402,6 +409,9 @@ export const TRANSLATIONS = {
     themeLabel: 'Tema',
     lightMode: 'Terang',
     darkMode: 'Gelap',
+    privacyModeLabel: 'Mode Privasi Harga',
+    hidePrices: 'Sembunyikan HPP & harga sensitif',
+    showPrices: 'Tampilkan HPP & harga sensitif',
 
     // Navigation
     nav: {
@@ -684,6 +694,10 @@ export const TRANSLATIONS = {
       viewOrder: 'Buka Pesanan',
       nextStepTooltip: 'Klik untuk ubah ke {next}',
       orderMarkedReceived: 'Pesanan diterima & dihapus dari To-Do.',
+      orderMarkedCompletedPaid: 'Pesanan diterima & lunas — dihapus dari kalender aktif.',
+      orderMarkedReceivedUnpaid: 'Pesanan sudah diterima, tapi belum lunas — tetap tampil di kalender.',
+      showAllOrders: 'Tampilkan Semua',
+      activeOnlyOrders: 'Aktif / Belum Lunas',
     },
 
     // Invoices

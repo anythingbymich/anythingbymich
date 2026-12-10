@@ -6,7 +6,7 @@ import { formatIDR, formatNumber, roundDecimal, roundIDR } from '../lib/format.t
 import type { Product, Recipe, RecipeItem } from '../types/index.ts';
 
 export const RecipesView: React.FC = () => {
-  const { t, recipes, ingredients, products, upsertRecord, deleteRecord } = useWorkspace();
+  const { t, recipes, ingredients, products, hideSensitivePrices, upsertRecord, deleteRecord } = useWorkspace();
   const [search, setSearch] = useState('');
   const [editing, setEditing] = useState<Partial<Recipe> | null>(null);
   const [isNew, setIsNew] = useState(false);
@@ -242,7 +242,7 @@ export const RecipesView: React.FC = () => {
                           {line.ingredientName} ({formatNumber(line.quantity, 2)} {line.unit})
                         </span>
                         <span className="font-mono tabular-nums text-[#361E28] dark:text-[#F5EFF1] whitespace-nowrap">
-                          {formatIDR(line.lineCost)}
+                          {hideSensitivePrices ? 'Rp ••••••' : formatIDR(line.lineCost)}
                         </span>
                       </div>
                     ))}
@@ -256,10 +256,10 @@ export const RecipesView: React.FC = () => {
                   <div>
                     <div className="text-xs text-[#7E5C6B] dark:text-[#B5A8AD]">{t.recipes.costPerUnit}</div>
                     <div className="text-lg font-bold font-mono tabular-nums text-[#D6407E] dark:text-[#D99AA7]">
-                      {formatIDR(totals.unitCost, totals.unitCost % 1 !== 0)}
+                      {hideSensitivePrices ? 'Rp ••••••' : formatIDR(totals.unitCost, totals.unitCost % 1 !== 0)}
                     </div>
                     <div className="text-xs text-[#7E5C6B] dark:text-[#B5A8AD] font-mono tabular-nums">
-                      {t.recipes.totalBatchCost}: {formatIDR(totals.totalBatch)}
+                      {t.recipes.totalBatchCost}: {hideSensitivePrices ? 'Rp ••••••' : formatIDR(totals.totalBatch)}
                     </div>
                   </div>
                 </div>
@@ -333,7 +333,7 @@ export const RecipesView: React.FC = () => {
                   {t.recipes.laborCost}
                 </label>
                 <input
-                  type="number"
+                  type={hideSensitivePrices ? 'password' : 'number'}
                   min="0"
                   value={editing.laborCost ?? 0}
                   onChange={(e) => setEditing({ ...editing, laborCost: Number(e.target.value) })}
@@ -345,7 +345,7 @@ export const RecipesView: React.FC = () => {
                   {t.recipes.overheadCost}
                 </label>
                 <input
-                  type="number"
+                  type={hideSensitivePrices ? 'password' : 'number'}
                   min="0"
                   value={editing.overheadCost ?? 0}
                   onChange={(e) => setEditing({ ...editing, overheadCost: Number(e.target.value) })}
@@ -380,7 +380,7 @@ export const RecipesView: React.FC = () => {
                       <option value="">{t.recipes.selectIngredient}</option>
                       {ingredients.map((ing) => (
                         <option key={ing.id} value={ing.id}>
-                          {ing.name} ({formatIDR(ing.costPerUnit)}/{ing.unit})
+                          {ing.name} ({hideSensitivePrices ? 'Rp ••••••' : formatIDR(ing.costPerUnit)}/{ing.unit})
                         </option>
                       ))}
                     </select>
@@ -396,7 +396,7 @@ export const RecipesView: React.FC = () => {
                     />
                   </div>
                   <div className="col-span-3 text-right font-mono tabular-nums text-xs text-[#361E28] dark:text-[#F5EFF1]">
-                    {formatIDR(line.lineCost)}
+                    {hideSensitivePrices ? 'Rp ••••••' : formatIDR(line.lineCost)}
                   </div>
                   <div className="col-span-1 text-right">
                     <button
@@ -428,6 +428,7 @@ export const RecipesView: React.FC = () => {
                 {t.recipes.costPerUnit}:{' '}
                 <strong className="text-[#D6407E] dark:text-[#D99AA7]">
                   {(() => {
+                    if (hideSensitivePrices) return 'Rp ••••••';
                     const modalTotals = computeRecipeTotals(editing);
                     return formatIDR(modalTotals.unitCost, modalTotals.unitCost % 1 !== 0);
                   })()}

@@ -3,6 +3,8 @@ import {
   BarChart3,
   BookOpen,
   CalendarDays,
+  Eye,
+  EyeOff,
   FileText,
   LayoutDashboard,
   Menu,
@@ -44,6 +46,8 @@ const AppShell: React.FC = () => {
     setLang,
     theme,
     toggleTheme,
+    hideSensitivePrices,
+    toggleHideSensitivePrices,
     t,
     isOnline,
     isSyncing,
@@ -189,7 +193,7 @@ const AppShell: React.FC = () => {
           <div className="flex items-center justify-between gap-2">
             <span className="text-[#7E5C6B] dark:text-[#B5A8AD] truncate">{t.dashboard.todayRevenue}</span>
             <span className="font-mono font-semibold tabular-nums text-[#D6407E] dark:text-[#D99AA7] whitespace-nowrap">
-              {formatIDR(todayRevenue)}
+              {hideSensitivePrices ? 'Rp ••••••' : formatIDR(todayRevenue)}
             </span>
           </div>
         </div>
@@ -230,6 +234,22 @@ const AppShell: React.FC = () => {
                   <span className="hidden sm:inline">{t.pwa.syncNow}</span>
                 </button>
               )}
+
+              {/* Eye Privacy Toggle (mask HPP & sensitive prices) */}
+              <button
+                type="button"
+                onClick={toggleHideSensitivePrices}
+                aria-label={hideSensitivePrices ? t.showPrices : t.hidePrices}
+                aria-pressed={hideSensitivePrices}
+                title={hideSensitivePrices ? t.showPrices : t.hidePrices}
+                className={`min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-lg border transition-colors ${
+                  hideSensitivePrices
+                    ? 'border-[#F168A0] dark:border-[#D99AA7] bg-[#FFEFF5] dark:bg-[#D99AA7]/20 text-[#D6407E] dark:text-[#D99AA7]'
+                    : 'border-[#F5D6E3] dark:border-[#393236] bg-white dark:bg-[#292427] text-[#7E5C6B] dark:text-[#B5A8AD] hover:text-[#361E28] dark:hover:text-[#F5EFF1] hover:bg-[#FFF7FA] dark:hover:bg-[#332D30]'
+                }`}
+              >
+                {hideSensitivePrices ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
 
               {/* Minimal Light / Dark Toggle */}
               <button

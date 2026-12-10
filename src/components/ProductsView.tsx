@@ -6,7 +6,7 @@ import { formatIDR, formatNumber, roundDecimal, roundIDR } from '../lib/format.t
 import type { Product } from '../types/index.ts';
 
 export const ProductsView: React.FC = () => {
-  const { t, products, recipes, ingredients, upsertRecord, deleteRecord } = useWorkspace();
+  const { t, products, recipes, ingredients, hideSensitivePrices, upsertRecord, deleteRecord } = useWorkspace();
   const [search, setSearch] = useState('');
   const [editing, setEditing] = useState<Partial<Product> | null>(null);
   const [isNew, setIsNew] = useState(false);
@@ -201,13 +201,13 @@ export const ProductsView: React.FC = () => {
                     <div className="flex justify-between">
                       <span className="text-[#7E5C6B] dark:text-[#B5A8AD]">{t.products.packagingCost}</span>
                       <span className="font-mono tabular-nums text-[#7E5C6B] dark:text-[#B5A8AD]">
-                        {formatIDR(prod.packagingCost ?? 0)}
+                        {hideSensitivePrices ? 'Rp ••••••' : formatIDR(prod.packagingCost ?? 0)}
                       </span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-[#7E5C6B] dark:text-[#B5A8AD]">{t.products.unitCost}</span>
                       <span className="font-mono tabular-nums font-semibold text-[#D6407E] dark:text-[#D99AA7]">
-                        {formatIDR(liveUnitCost)}
+                        {hideSensitivePrices ? 'Rp ••••••' : formatIDR(liveUnitCost)}
                       </span>
                     </div>
                     <div className="flex justify-between">
@@ -217,7 +217,7 @@ export const ProductsView: React.FC = () => {
                           margin > 0 ? 'text-[#648B70] dark:text-[#7EA88B]' : 'text-[#D9486E] dark:text-[#DF8790]'
                         }`}
                       >
-                        {formatNumber(margin, 1)}%
+                        {hideSensitivePrices ? '•••%' : `${formatNumber(margin, 1)}%`}
                       </span>
                     </div>
                   </div>
@@ -348,7 +348,7 @@ export const ProductsView: React.FC = () => {
                     const recUnitCost = recipeCostMap.get(r.id) ?? 0;
                     return (
                       <option key={r.id} value={r.id}>
-                        {r.name} ({formatIDR(recUnitCost, recUnitCost % 1 !== 0)}/{r.yieldUnit})
+                        {r.name} ({hideSensitivePrices ? 'Rp ••••••' : formatIDR(recUnitCost, recUnitCost % 1 !== 0)}/{r.yieldUnit})
                       </option>
                     );
                   })}
@@ -372,7 +372,7 @@ export const ProductsView: React.FC = () => {
                   {t.products.packagingCost}
                 </label>
                 <input
-                  type="number"
+                  type={hideSensitivePrices ? 'password' : 'number'}
                   min="0"
                   value={editing.packagingCost ?? 0}
                   onChange={(e) => setEditing({ ...editing, packagingCost: Number(e.target.value) })}
@@ -390,20 +390,28 @@ export const ProductsView: React.FC = () => {
                         {t.products.hppFormula}
                       </span>
                       <span className="text-base font-bold font-mono tabular-nums text-[#D6407E] dark:text-[#D99AA7]">
-                        {formatIDR(computedModalUnitCost)}
+                        {hideSensitivePrices ? 'Rp ••••••' : formatIDR(computedModalUnitCost)}
                       </span>
                     </div>
                     <div className="text-[11px] font-mono tabular-nums text-[#7E5C6B] dark:text-[#B5A8AD]">
                       {t.products.hppBreakdown
-                        .replace('{recipeCost}', formatIDR(selectedRecipeUnitCost, selectedRecipeUnitCost % 1 !== 0))
+                        .replace(
+                          '{recipeCost}',
+                          hideSensitivePrices
+                            ? 'Rp ••••••'
+                            : formatIDR(selectedRecipeUnitCost, selectedRecipeUnitCost % 1 !== 0)
+                        )
                         .replace('{grams}', formatNumber(Number(editing.grams) || 0, 2))
-                        .replace('{pkg}', formatIDR(Number(editing.packagingCost) || 0))}
+                        .replace(
+                          '{pkg}',
+                          hideSensitivePrices ? 'Rp ••••••' : formatIDR(Number(editing.packagingCost) || 0)
+                        )}
                     </div>
                   </div>
                 ) : (
                   <div className="space-y-1">
                     <input
-                      type="number"
+                      type={hideSensitivePrices ? 'password' : 'number'}
                       min="0"
                       required
                       value={editing.unitCost ?? 0}

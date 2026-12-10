@@ -19,7 +19,6 @@ export const IngredientsView: React.FC = () => {
         if (!q) return true;
         return (
           item.name.toLowerCase().includes(q) ||
-          (item.category || '').toLowerCase().includes(q) ||
           (item.supplier || '').toLowerCase().includes(q)
         );
       })
@@ -35,7 +34,6 @@ export const IngredientsView: React.FC = () => {
     setIsNew(true);
     setEditing({
       name: '',
-      category: '',
       unit: 'g',
       costPerUnit: 0,
       stockQty: 0,
@@ -57,7 +55,6 @@ export const IngredientsView: React.FC = () => {
       {
         id: editing.id || '',
         name: editing.name.trim(),
-        category: (editing.category || '').trim(),
         unit: editing.unit.trim(),
         costPerUnit: Math.max(0, roundDecimal(Number(editing.costPerUnit) || 0, 2)),
         stockQty: Math.max(0, roundDecimal(Number(editing.stockQty) || 0, 2)),
@@ -197,7 +194,6 @@ export const IngredientsView: React.FC = () => {
               <thead className="bg-[#FFF7FA] dark:bg-[#211E20] text-xs text-[#7E5C6B] dark:text-[#B5A8AD] border-b border-[#F5D6E3] dark:border-[#393236]">
                 <tr>
                   <th className="text-left font-medium px-5 py-3">{t.ingredients.name}</th>
-                  <th className="text-left font-medium px-3 py-3">{t.ingredients.category}</th>
                   <th className="text-right font-medium px-3 py-3">{t.ingredients.costPerUnit}</th>
                   <th className="text-right font-medium px-3 py-3">{t.ingredients.stockQty}</th>
                   <th className="text-left font-medium px-3 py-3">{t.ingredients.supplier}</th>
@@ -218,7 +214,6 @@ export const IngredientsView: React.FC = () => {
                           </div>
                         )}
                       </td>
-                      <td className="px-3 py-3 text-[#7E5C6B] dark:text-[#B5A8AD] text-xs">{item.category || '-'}</td>
                       <td className="px-3 py-3 text-right font-mono tabular-nums text-[#361E28] dark:text-[#F5EFF1] whitespace-nowrap">
                         {formatIDR(item.costPerUnit, item.costPerUnit % 1 !== 0)} / {item.unit}
                       </td>
@@ -299,18 +294,6 @@ export const IngredientsView: React.FC = () => {
 
               <div>
                 <label className="block text-xs font-medium text-[#361E28] dark:text-[#F5EFF1] mb-1">
-                  {t.ingredients.category}
-                </label>
-                <input
-                  type="text"
-                  value={editing.category || ''}
-                  onChange={(e) => setEditing({ ...editing, category: e.target.value })}
-                  className={inputCls}
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-medium text-[#361E28] dark:text-[#F5EFF1] mb-1">
                   {t.ingredients.unit} *
                 </label>
                 <input
@@ -367,7 +350,7 @@ export const IngredientsView: React.FC = () => {
                 />
               </div>
 
-              <div>
+              <div className="sm:col-span-2">
                 <label className="block text-xs font-medium text-[#361E28] dark:text-[#F5EFF1] mb-1">
                   {t.ingredients.supplier}
                 </label>

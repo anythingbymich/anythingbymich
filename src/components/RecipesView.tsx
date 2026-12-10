@@ -37,7 +37,7 @@ export const RecipesView: React.FC<Props> = ({ onOpenCalculator }) => {
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return recipes
-      .filter((r) => !q || r.name.toLowerCase().includes(q) || (r.category || '').toLowerCase().includes(q))
+      .filter((r) => !q || r.name.toLowerCase().includes(q))
       .sort((a, b) => a.name.localeCompare(b.name));
   }, [recipes, search]);
 
@@ -56,7 +56,6 @@ export const RecipesView: React.FC<Props> = ({ onOpenCalculator }) => {
     setIsDuplicating(false);
     setEditing({
       name: '',
-      category: '',
       yieldQty: 1,
       yieldUnit: 'pcs',
       packagingCost: 0,
@@ -78,7 +77,6 @@ export const RecipesView: React.FC<Props> = ({ onOpenCalculator }) => {
     setIsDuplicating(true);
     setEditing({
       name: `${r.name} ${t.recipes.copySuffix}`,
-      category: r.category || '',
       yieldQty: r.yieldQty,
       yieldUnit: r.yieldUnit,
       packagingCost: r.packagingCost || 0,
@@ -144,7 +142,6 @@ export const RecipesView: React.FC<Props> = ({ onOpenCalculator }) => {
       {
         id: editing.id || '',
         name: editing.name.trim(),
-        category: (editing.category || '').trim(),
         yieldQty: Math.max(0.1, roundDecimal(Number(editing.yieldQty) || 1, 2)),
         yieldUnit: (editing.yieldUnit || 'pcs').trim(),
         packagingCost: Math.max(0, roundIDR(Number(editing.packagingCost) || 0)),
@@ -209,7 +206,7 @@ export const RecipesView: React.FC<Props> = ({ onOpenCalculator }) => {
                     <div>
                       <h3 className="text-base font-semibold text-[#361E28] dark:text-[#F5EFF1]">{recipe.name}</h3>
                       <div className="text-xs text-[#7E5C6B] dark:text-[#B5A8AD] mt-0.5">
-                        {recipe.category || t.nav.recipes} · {t.recipes.yieldQty}:{' '}
+                        {t.recipes.yieldQty}:{' '}
                         <span className="font-mono tabular-nums">
                           {formatNumber(recipe.yieldQty, 2)} {recipe.yieldUnit}
                         </span>
@@ -309,7 +306,7 @@ export const RecipesView: React.FC<Props> = ({ onOpenCalculator }) => {
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <div className="sm:col-span-2">
+              <div className="sm:col-span-3">
                 <label className="block text-xs font-medium text-[#361E28] dark:text-[#F5EFF1] mb-1">
                   {t.recipes.name} *
                 </label>
@@ -318,17 +315,6 @@ export const RecipesView: React.FC<Props> = ({ onOpenCalculator }) => {
                   required
                   value={editing.name || ''}
                   onChange={(e) => setEditing({ ...editing, name: e.target.value })}
-                  className={inputCls}
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-[#361E28] dark:text-[#F5EFF1] mb-1">
-                  {t.recipes.category}
-                </label>
-                <input
-                  type="text"
-                  value={editing.category || ''}
-                  onChange={(e) => setEditing({ ...editing, category: e.target.value })}
                   className={inputCls}
                 />
               </div>
